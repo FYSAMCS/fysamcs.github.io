@@ -34,6 +34,19 @@ const primary = [
   'community',
   'management',
 ] as const;
+const desktopTools = [
+  'home',
+  'homework',
+  'resources',
+  'learning',
+  'attendance',
+  'groups',
+  'announcements',
+  'calendar',
+  'community',
+] as const;
+const navigationPreference = 'microhub.desktopNavigationCollapsed';
+
 const editors = new Set<RouteId>([
   'assignment-editor',
   'resource-editor',
@@ -81,7 +94,14 @@ function ResponsiveShell({ children }: PropsWithChildren) {
   const { section } = useGlobalSearchParams();
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(navigationPreference) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const keyboardHeight = useKeyboard();
   const current = routeForPath(pathname);
   const workspace =
@@ -120,12 +140,31 @@ function ResponsiveShell({ children }: PropsWithChildren) {
     });
     return () => cancelAnimationFrame(frame);
   }, [pathname, active]);
-  const entries = primary.filter(
-    (id) => id !== 'management' || identity?.role !== 'member',
-  );
+  const entries: RouteId[] = desktop
+    ? [
+        ...desktopTools,
+        ...(identity?.role === 'super_admin' ? ['club-admin' as const] : []),
+        ...(identity && identity.role !== 'member'
+          ? ['administration' as const, 'management' as const]
+          : []),
+      ]
+    : primary.filter(
+        (id) => id !== 'management' || identity?.role !== 'member',
+      );
+
+  function toggleNavigation() {
+    setCollapsed(!collapsed);
+    if (Platform.OS === 'web') {
+      try {
+        window.localStorage.setItem(navigationPreference, String(!collapsed));
+      } catch {
+        // The current session still keeps its sidebar preference.
+      }
+    }
+  }
   const items = entries.map((id) => {
     const entry = routes[id];
-    const selected = workspace === id;
+    const selected = desktop ? current === id : workspace === id;
     return (
       <Link key={id} href={routeHref(id)} asChild>
         <MotionPressable
@@ -202,7 +241,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                 label={t(
                   collapsed ? 'Expand navigation' : 'Collapse navigation',
                 )}
-                onPress={() => setCollapsed(!collapsed)}
+                onPress={toggleNavigation}
               />
             )}
             <ScrollView contentContainerStyle={{ gap: 4, paddingVertical: 8 }}>

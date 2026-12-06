@@ -134,6 +134,9 @@ async function main() {
       { name: 'small-desktop', width: 1024, height: 900 },
       { name: 'desktop', width: 1280, height: 900 },
       { name: 'wide', width: 1440, height: 900 },
+      ...(process.env.VISUAL_SIZE?.split(',').includes('laptop')
+        ? [{ name: 'laptop', width: 1366, height: 768 }]
+        : []),
       { name: 'full-hd', width: 1920, height: 900 },
     ]) {
       if (
@@ -778,10 +781,24 @@ async function main() {
               items.map((item) => item.getAttribute('aria-label')),
             ),
           [
-            'Go to Home',
-            'Go to Learning',
-            'Go to Attendance',
-            'Go to Community',
+            ...(size.width >= 1024
+              ? [
+                  'Go to Home',
+                  'Go to Homework',
+                  'Go to Resources',
+                  'Go to Learning',
+                  'Go to Attendance',
+                  'Go to My group',
+                  'Go to Announcements',
+                  'Go to Calendar',
+                  'Go to Community',
+                ]
+              : [
+                  'Go to Home',
+                  'Go to Learning',
+                  'Go to Attendance',
+                  'Go to Community',
+                ]),
           ],
         );
         assert.equal(
@@ -805,6 +822,39 @@ async function main() {
           assert.equal(await width(), 64);
           await click('Expand navigation');
           assert.equal(await width(), 208);
+        }
+        if (['desktop', 'laptop', 'full-hd'].includes(size.name)) {
+          await primary
+            .getByRole('link', { name: 'Go to Learning', exact: true })
+            .click();
+          const rows = page
+            .getByTestId('navigation-row')
+            .filter({ visible: true });
+          await rows.filter({ hasText: 'My submissions' }).waitFor();
+          for (const row of await rows.all()) {
+            const [icon, label, arrow] = await row.evaluate((element) =>
+              Array.from(element.children, (child) => {
+                const { x, y, height } = child.getBoundingClientRect();
+                return { x, center: y + height / 2 };
+              }),
+            );
+            assert(
+              icon.x < label.x && label.x < arrow.x,
+              'navigation row uses horizontal layout',
+            );
+            assert(
+              Math.abs(icon.center - label.center) < 5 &&
+                Math.abs(label.center - arrow.center) < 5,
+            );
+          }
+          await snapshot('learning-navigation');
+          await page.goBack();
+          await page
+            .getByRole('heading', {
+              name: 'Welcome back, Alex Tan!',
+              exact: true,
+            })
+            .waitFor();
         }
 
         assert.equal(
@@ -966,7 +1016,10 @@ async function main() {
         await tool('Resources').click();
         if (fixture) {
           await page
-            .getByRole('link', { name: 'Go to Learning', exact: true })
+            .getByRole('link', {
+              name: size.width >= 1024 ? 'Go to Resources' : 'Go to Learning',
+              exact: true,
+            })
             .and(page.locator('[aria-current="page"]'))
             .waitFor();
           const measure = size.name === 'phone' && scheme === 'light';

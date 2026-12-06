@@ -491,32 +491,32 @@ export function NavigationRow({
       aria-pressed={selected}
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.navRow,
+      style={[
         selected && {
           backgroundColor: theme.color.subtle,
           borderRadius: theme.radii.sm,
         },
-        pressed && styles.pressed,
       ]}
     >
-      <View style={styles.iconTile}>
-        <Icon name={icon} />
+      <View style={styles.navRow} testID="navigation-row">
+        <View style={styles.iconTile}>
+          <Icon name={icon} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.navTitle}>{title}</Text>
+          {Boolean(subtitle) && <Text style={styles.caption}>{subtitle}</Text>}
+          {action && (
+            <Text style={[styles.navTitle, { color: theme.color.primary }]}>
+              {action}
+            </Text>
+          )}
+        </View>
+        <Icon
+          name={selected ? 'check' : 'chevron'}
+          size={18}
+          color={theme.color.muted}
+        />
       </View>
-      <View style={styles.flex}>
-        <Text style={styles.navTitle}>{title}</Text>
-        {Boolean(subtitle) && <Text style={styles.caption}>{subtitle}</Text>}
-        {action && (
-          <Text style={[styles.navTitle, { color: theme.color.primary }]}>
-            {action}
-          </Text>
-        )}
-      </View>
-      <Icon
-        name={selected ? 'check' : 'chevron'}
-        size={18}
-        color={theme.color.muted}
-      />
     </MotionPressable>
   );
   return href ? (
