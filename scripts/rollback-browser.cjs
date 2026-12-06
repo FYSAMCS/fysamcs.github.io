@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
+const { clearFixtureSession } = require('./navigation-browser.cjs');
 const {
   assignment,
   answer,
@@ -45,10 +46,12 @@ async function checkRollback({
   const stable = await marker();
   assert.notEqual(stable, candidate);
   try {
+    await clearFixtureSession(page);
     await page.goto(site + '/');
     await signIn(email);
     await page.getByText('Welcome back, Alex Tan!', { exact: true }).waitFor();
 
+    await clearFixtureSession(page);
     await page.goto(site + receiptPath);
     await page.waitForURL((url) => url.pathname === basePath + '/sign-in');
     assert.equal(await page.getByText(answer, { exact: true }).count(), 0);
@@ -58,6 +61,7 @@ async function checkRollback({
       .waitFor();
     await page.getByText(answer, { exact: true }).waitFor();
 
+    await clearFixtureSession(page);
     await page.goto(site + resourcePath);
     await signIn(email);
     const downloaded = page.waitForEvent('download');
@@ -69,6 +73,7 @@ async function checkRollback({
     assert.deepEqual(await readFile(await receipt.path()), file);
 
     controls.inside = false;
+    await clearFixtureSession(page);
     await page.goto(site + resourcePath);
     await signIn('sa000003@foonyewsa.edu.my');
     await page.getByText('Resource unavailable.', { exact: true }).waitFor();

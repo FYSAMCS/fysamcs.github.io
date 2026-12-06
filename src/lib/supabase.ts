@@ -28,7 +28,8 @@ export const supabase = configured
                       SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
                   }),
               }),
-        persistSession: Platform.OS !== 'web',
+        // Supabase uses browser storage on web and SecureStore on native.
+        persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false,
       },

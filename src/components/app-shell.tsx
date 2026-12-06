@@ -37,7 +37,6 @@ const primary = [
 const desktopTools = [
   'home',
   'homework',
-  'resources',
   'learning',
   'attendance',
   'groups',
@@ -145,7 +144,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
         ...desktopTools,
         ...(identity?.role === 'super_admin' ? ['club-admin' as const] : []),
         ...(identity && identity.role !== 'member'
-          ? ['administration' as const, 'management' as const]
+          ? ['administration' as const]
           : []),
       ]
     : primary.filter(
@@ -162,9 +161,11 @@ function ResponsiveShell({ children }: PropsWithChildren) {
       }
     }
   }
+  const activeEntry =
+    desktop && current && entries.includes(current) ? current : workspace;
   const items = entries.map((id) => {
     const entry = routes[id];
-    const selected = desktop ? current === id : workspace === id;
+    const selected = activeEntry === id;
     return (
       <Link key={id} href={routeHref(id)} asChild>
         <MotionPressable

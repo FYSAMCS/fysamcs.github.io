@@ -77,20 +77,26 @@ export function SessionProvider({ children }: PropsWithChildren) {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       if (event === 'SIGNED_OUT') setRecovery(false);
     });
-    // Hydration deliberately enters loading state until secure storage resolves.
+    // Keep protected routes loading until the stored session resolves.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     retry();
-    if (Platform.OS !== 'web') supabase.auth.startAutoRefresh();
-    const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active') supabase?.auth.startAutoRefresh();
-      else supabase?.auth.stopAutoRefresh();
-    });
+    // Supabase manages browser visibility and token refresh itself.
+    const listener =
+      Platform.OS === 'web'
+        ? undefined
+        : AppState.addEventListener('change', (state) => {
+            if (state === 'active') supabase?.auth.startAutoRefresh();
+            else supabase?.auth.stopAutoRefresh();
+          });
+    if (listener) supabase.auth.startAutoRefresh();
     const counter = version;
     return () => {
       counter.current++;
       subscription.unsubscribe();
-      listener.remove();
-      supabase?.auth.stopAutoRefresh();
+      if (listener) {
+        listener.remove();
+        supabase?.auth.stopAutoRefresh();
+      }
     };
   }, [retry]);
   return (

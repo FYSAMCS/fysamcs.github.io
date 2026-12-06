@@ -14,6 +14,15 @@ function urlPath(url) {
   return url.pathname.replace(/\/$/, '') || '/';
 }
 
+// Reset just the fixture account when a test intentionally starts signed out.
+const fixtureSessionKey = 'sb-microhub-preview-auth-token';
+function clearFixtureSession(page) {
+  return page.evaluate(
+    (key) => localStorage.removeItem(key),
+    fixtureSessionKey,
+  );
+}
+
 function navigationBrowser({ page, origin, basePath, email }) {
   const site = origin + basePath;
   const expected = (path) => (basePath + path).replace(/\/$/, '') || '/';
@@ -33,6 +42,7 @@ function navigationBrowser({ page, origin, basePath, email }) {
   async function open(path) {
     // A standalone link begins in a fresh document, independent of the last
     // in-app action or a queued browser-history update from that scenario.
+    if (page.url().startsWith(origin + '/')) await clearFixtureSession(page);
     await page.goto('about:blank');
     const response = await page.goto(site + path);
     assert.ok(response, 'Expected a document response for ' + path);
@@ -64,6 +74,56 @@ function navigationBrowser({ page, origin, basePath, email }) {
         await heading(title).waitFor();
       }
       return protectedRoutes.length + 5;
+    },
+    async persistedSession(controls) {
+      await page.goto(site + '/');
+      await heading('Welcome back, Alex Tan!').waitFor();
+      await page.reload();
+      await heading('Welcome back, Alex Tan!').waitFor();
+      await wait('/');
+      await page.goto(site + '/profile/');
+      await heading('Alex Tan').waitFor();
+      await wait('/profile');
+
+      await button('Sign out of this device').click();
+      await wait('/sign-in');
+      await page.reload();
+      await heading('Welcome back').waitFor();
+      assert.equal(
+        await page.evaluate(
+          (key) => localStorage.getItem(key),
+          fixtureSessionKey,
+        ),
+        null,
+      );
+      await page.goto(site + '/profile/');
+      await wait('/sign-in');
+      assert.equal(new URL(page.url()).searchParams.get('next'), 'profile');
+      await signIn();
+      await wait('/profile');
+      await heading('Alex Tan').waitFor();
+
+      await page.evaluate((key) => {
+        const cached = JSON.parse(localStorage.getItem(key));
+        cached.expires_at = 1;
+        localStorage.setItem(key, JSON.stringify(cached));
+      }, fixtureSessionKey);
+      controls.expireSession = true;
+      try {
+        await page.reload();
+        await wait('/sign-in');
+        assert.equal(new URL(page.url()).searchParams.get('next'), 'profile');
+        assert.ok(
+          controls.rejectedRefreshes > 0,
+          'expired session reached the Auth refresh endpoint',
+        );
+        await signIn();
+        await wait('/profile');
+        await heading('Alex Tan').waitFor();
+      } finally {
+        controls.expireSession = false;
+      }
+      return true;
     },
     async member() {
       await openAndSignIn('/learning/', '/learning');
@@ -243,7 +303,7 @@ function navigationBrowser({ page, origin, basePath, email }) {
         .first()
         .waitFor();
 
-      await openAndSignIn('/management/', '/management');
+      await openAndSignIn('/club-admin/', '/club-admin');
       await link('Group maintenance').click();
       await page
         .getByRole('heading', { name: 'Falcons', exact: true })
@@ -489,4 +549,4 @@ function navigationBrowser({ page, origin, basePath, email }) {
     },
   };
 }
-module.exports = { navigationBrowser };
+module.exports = { clearFixtureSession, navigationBrowser };

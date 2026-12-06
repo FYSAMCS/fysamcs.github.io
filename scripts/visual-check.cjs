@@ -7,7 +7,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { createFixture, clock, revision } = require('./ux-baseline-fixture.cjs');
-const { navigationBrowser } = require('./navigation-browser.cjs');
+const {
+  clearFixtureSession,
+  navigationBrowser,
+} = require('./navigation-browser.cjs');
 const { checkResource, checkHomework } = require('./ux-baseline-browser.cjs');
 const { checkRollback } = require('./rollback-browser.cjs');
 let root = path.resolve(
@@ -176,6 +179,13 @@ async function main() {
         });
         page.on('console', (msg) => {
           if (
+            controls.rejectedRefreshes &&
+            msg.location().url ===
+              'https://microhub-preview.supabase.co/auth/v1/token?grant_type=refresh_token' &&
+            msg.text().includes('status of 400')
+          )
+            return;
+          if (
             controls.accounts &&
             controls.expiredLink &&
             msg.location().url ===
@@ -333,6 +343,20 @@ async function main() {
                 role === 'super_admin',
               );
             } else if (url.pathname === '/auth/v1/token') {
+              if (
+                controls.expireSession &&
+                url.searchParams.get('grant_type') === 'refresh_token'
+              ) {
+                controls.rejectedRefreshes =
+                  (controls.rejectedRefreshes ?? 0) + 1;
+                return route.fulfill({
+                  status: 400,
+                  json: {
+                    code: 'refresh_token_not_found',
+                    msg: 'Invalid Refresh Token',
+                  },
+                });
+              }
               const email = route.request().postDataJSON()?.email;
               const account =
                 controls.accounts && email === 'another@foonyewsa.edu.my'
@@ -358,10 +382,7 @@ async function main() {
               }
               assert.equal(token_hash, 'valid_link_fixture_000001');
               body = session;
-            } else if (
-              controls.accounts &&
-              url.pathname === '/auth/v1/logout'
-            ) {
+            } else if (url.pathname === '/auth/v1/logout') {
               if (url.searchParams.get('scope') === 'global')
                 controls.recoverySignedOut = true;
               else controls.localSignedOut = true;
@@ -785,7 +806,6 @@ async function main() {
               ? [
                   'Go to Home',
                   'Go to Homework',
-                  'Go to Resources',
                   'Go to Learning',
                   'Go to Attendance',
                   'Go to My group',
@@ -1017,7 +1037,7 @@ async function main() {
         if (fixture) {
           await page
             .getByRole('link', {
-              name: size.width >= 1024 ? 'Go to Resources' : 'Go to Learning',
+              name: 'Go to Learning',
               exact: true,
             })
             .and(page.locator('[aria-current="page"]'))
@@ -1055,16 +1075,45 @@ async function main() {
           await snapshot('resources');
           await click('Back to home');
         }
-        await navigation?.member();
+        if (navigation) {
+          evidence.navigation.persistedSession =
+            await navigation.persistedSession(controls);
+          await navigation.member();
+        }
         // Role variation is restricted to this browser's intercepted HTTP fixture.
         role = 'admin';
+        await clearFixtureSession(page);
         await page.goto(origin + basePath + '/');
         await signInFixture();
-        await openTools();
-        await page
-          .getByRole('link', { name: 'Go to Management', exact: true })
-          .waitFor();
-        await tool('Administration').click();
+        if (size.width >= 1024) {
+          await primary
+            .getByRole('link', {
+              name: 'Go to Review membership applications',
+              exact: true,
+            })
+            .click();
+          assert.equal(
+            await primary
+              .getByRole('link', { name: 'Go to Management', exact: true })
+              .count(),
+            0,
+          );
+          assert.equal(
+            await primary
+              .getByRole('link', {
+                name: 'Go to Club administration',
+                exact: true,
+              })
+              .count(),
+            0,
+          );
+        } else {
+          await openTools();
+          await page
+            .getByRole('link', { name: 'Go to Management', exact: true })
+            .waitFor();
+          await tool('Administration').click();
+        }
         await page.getByText('Jamie Lee', { exact: true }).waitFor();
         await snapshot('administration');
         await click('Decline application');

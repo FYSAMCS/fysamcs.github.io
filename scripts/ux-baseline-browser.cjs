@@ -160,22 +160,13 @@ async function checkResource({
   await text('No resources on this page.').filter({ visible: true }).waitFor();
   assert.equal(await button(resourceTitle).count(), 0);
 
+  // A second tab restores the same account after its group access changes.
   const outsider = await page.context().newPage();
   controls.inside = false;
   try {
     const outsidersErrors = [];
     outsider.on('pageerror', (error) => outsidersErrors.push(error.message));
     assert.equal((await outsider.goto(savedUrl.href)).status(), 200);
-    await outsider
-      .getByRole('textbox', { name: 'School email', exact: true })
-      .fill('sa000003@foonyewsa.edu.my');
-    await outsider
-      .getByLabel('Password', { exact: true })
-      .filter({ visible: true })
-      .fill('Example123');
-    await outsider
-      .getByRole('button', { name: 'Sign in', exact: true })
-      .click();
     await outsider.waitForURL(
       (url) =>
         url.searchParams.get('id') === resource &&
