@@ -60,7 +60,9 @@ const server = createServer((req, res) => {
       ? 'text/javascript'
       : target.endsWith('.html')
         ? 'text/html'
-        : 'application/octet-stream',
+        : target.endsWith('.css')
+          ? 'text/css'
+          : 'application/octet-stream',
   );
   fs.createReadStream(target).pipe(res);
 });
@@ -971,37 +973,75 @@ async function main() {
         assert.equal(saves, 1);
         await snapshot('profile');
         await click('Back to home');
-        const founderMoved =
-          !legacyProfile && size.name === 'desktop' && scheme === 'dark'
-            ? page.waitForFunction(() => {
-                const row = document.querySelector(
-                  '[data-testid="founder-position"]',
-                );
-                if (!row) return false;
-                const transform = getComputedStyle(row).transform;
-                return (
-                  transform !== 'none' &&
-                  Math.abs(new DOMMatrix(transform).m41) > 0.5
-                );
-              })
-            : null;
+        const checkFounder =
+          !legacyProfile && ['desktop', 'full-hd'].includes(size.name);
+        const waitForFounderGlitch = () =>
+          page.waitForFunction(
+            () => {
+              const slice = document.querySelector(
+                '.founder-badge__slice--top',
+              );
+              if (!slice) return false;
+              const style = getComputedStyle(slice);
+              return (
+                style.transform !== 'none' &&
+                Math.abs(new DOMMatrix(style.transform).m41) >= 2 &&
+                Number(style.opacity) > 0
+              );
+            },
+            undefined,
+            { timeout: 6000 },
+          );
+        const founderMoved = checkFounder ? waitForFounderGlitch() : null;
         await click('Meet the members');
         await page.getByText('Alex Tan', { exact: true }).waitFor();
         if (founderMoved) {
           await founderMoved;
           const founder = page.getByTestId('founder-position');
-          assert.equal(
-            await founder.getByText('Founder', { exact: true }).count(),
-            1,
-          );
+          const label = founder.locator('.founder-badge__label');
+          assert.equal(await label.textContent(), 'Founder');
           await page.getByText('Secretary', { exact: true }).waitFor();
-          await page.emulateMedia({ reducedMotion: 'reduce' });
-          await page.waitForFunction(() => {
-            const badge = document.querySelector(
-              '[data-testid="founder-position"]',
-            );
-            return badge && getComputedStyle(badge).transform === 'none';
+          assert.equal(await founder.count(), 1);
+          const appearance = await founder.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return {
+              background: style.backgroundImage,
+              height: el.getBoundingClientRect().height,
+            };
           });
+          assert.match(appearance.background, /repeating-linear-gradient/);
+          assert.ok(appearance.height >= 24 && appearance.height <= 26);
+          await page.waitForFunction(
+            () =>
+              getComputedStyle(
+                document.querySelector('.founder-badge__slice--top'),
+              ).opacity === '0',
+          );
+          const replay = waitForFounderGlitch();
+          await founder.hover();
+          await replay;
+
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await founder
+            .locator('.founder-badge__glitch')
+            .waitFor({ state: 'hidden' });
+          assert.equal(
+            await founder.evaluate(
+              (el) => getComputedStyle(el).backgroundImage,
+            ),
+            appearance.background,
+          );
+          await click('切换至简体中文');
+          await founder
+            .locator('.founder-badge__label')
+            .filter({ hasText: /^创办人$/ })
+            .waitFor();
+          await snapshot('founder-zh');
+          await click('Switch to English');
+          await founder
+            .locator('.founder-badge__label')
+            .filter({ hasText: /^Founder$/ })
+            .waitFor();
           await page.emulateMedia({ reducedMotion: 'no-preference' });
         }
         await snapshot('members');

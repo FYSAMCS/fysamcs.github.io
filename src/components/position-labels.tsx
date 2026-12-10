@@ -1,7 +1,7 @@
-import { Animated, View } from 'react-native';
+import { View } from 'react-native';
 import { positionTitle, type PositionName } from '../features/club/positions';
 import { useLanguage } from '../locales/provider';
-import { useGlitchOffset } from './motion';
+import { FounderBadge } from './founder-badge';
 import { Badge } from './ui';
 
 type LabeledPosition = PositionName &
@@ -14,18 +14,6 @@ const founderTitles = new Set([
   '创始人',
   '創始人',
 ]);
-
-function FounderBadge({ label }: { label: string }) {
-  const offset = useGlitchOffset();
-  return (
-    <Animated.View
-      testID="founder-position"
-      style={offset ? { transform: [{ translateX: offset }] } : undefined}
-    >
-      <Badge label={label} />
-    </Animated.View>
-  );
-}
 
 export function PositionLabels({
   positions,
