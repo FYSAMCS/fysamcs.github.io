@@ -109,6 +109,7 @@ export function MemberList({
             <Card key={p.id}>
               <Heading>{name(p)}</Heading>
               <PositionLabels
+                animateFounder
                 positions={(positions.data?.items ?? []).filter(
                   (position) =>
                     position.active &&

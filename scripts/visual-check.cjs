@@ -403,7 +403,25 @@ async function main() {
                 items: [],
                 preferences: { due: true, feedback: true, grading: true },
               };
-            else if (url.pathname.includes('rpc/review_membership')) {
+            else if (
+              url.pathname.endsWith('/rpc/club_member_positions_bilingual') &&
+              !legacyProfile
+            ) {
+              body = [
+                {
+                  member_id: user.id,
+                  position_id: 'founder',
+                  title: 'Founder',
+                  title_zh: '创办人',
+                },
+                {
+                  member_id: user.id,
+                  position_id: 'secretary',
+                  title: 'Secretary',
+                  title_zh: '秘书',
+                },
+              ];
+            } else if (url.pathname.includes('rpc/review_membership')) {
               approved = true;
               body = null;
             } else if (url.pathname.endsWith('/profiles')) {
@@ -788,6 +806,77 @@ async function main() {
           .getByRole('button', { name: 'Meet the members', exact: true })
           .waitFor();
         await snapshot('home');
+        if (
+          !legacyProfile &&
+          ((size.name === 'phone' && scheme === 'light') ||
+            (size.name === 'desktop' && scheme === 'dark'))
+        ) {
+          const moved = page.waitForFunction(() => {
+            const row = document.querySelector(
+              '[data-testid="founder-credit"]',
+            );
+            if (!row) return false;
+            const transform = getComputedStyle(row).transform;
+            return (
+              transform !== 'none' &&
+              Math.abs(new DOMMatrix(transform).m41) > 0.5
+            );
+          });
+          await click('Credits');
+          await moved;
+          const roll = page.getByTestId('credit-roll');
+          assert.equal(
+            await roll
+              .getByText('张之腾 Cheong Zhi Teng', { exact: true })
+              .count(),
+            26,
+          );
+          assert.equal(
+            await roll.getByText('Founder', { exact: true }).count(),
+            1,
+          );
+          await page.waitForFunction(
+            () =>
+              document.querySelector('[data-testid="credit-roll"]')?.scrollTop >
+              15,
+          );
+          await click('Pause credits');
+          const paused = await roll.evaluate((el) => el.scrollTop);
+          await page.waitForTimeout(250);
+          assert.ok(
+            Math.abs(paused - (await roll.evaluate((el) => el.scrollTop))) <= 2,
+          );
+          await click('Play credits');
+          await page.waitForFunction(
+            (previous) =>
+              document.querySelector('[data-testid="credit-roll"]')?.scrollTop >
+              previous + 8,
+            paused,
+          );
+          await click('Replay credits');
+          assert.ok((await roll.evaluate((el) => el.scrollTop)) < 30);
+          await click('Close credits');
+          await roll.waitFor({ state: 'hidden' });
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await click('Credits');
+          await roll.waitFor();
+          assert.equal(
+            await page
+              .getByRole('button', { name: 'Pause credits', exact: true })
+              .count(),
+            0,
+          );
+          await page.waitForTimeout(250);
+          assert.equal(await roll.evaluate((el) => el.scrollTop), 0);
+          assert.equal(
+            await roll
+              .getByTestId('founder-credit')
+              .evaluate((el) => getComputedStyle(el).transform),
+            'none',
+          );
+          await click('Close credits');
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+        }
         const shellId =
           size.width >= 1024
             ? 'desktop-sidebar'
@@ -947,8 +1036,39 @@ async function main() {
         assert.equal(saves, 1);
         await snapshot('profile');
         await click('Back to home');
+        const founderMoved =
+          !legacyProfile && size.name === 'desktop' && scheme === 'dark'
+            ? page.waitForFunction(() => {
+                const row = document.querySelector(
+                  '[data-testid="founder-position"]',
+                );
+                if (!row) return false;
+                const transform = getComputedStyle(row).transform;
+                return (
+                  transform !== 'none' &&
+                  Math.abs(new DOMMatrix(transform).m41) > 0.5
+                );
+              })
+            : null;
         await click('Meet the members');
         await page.getByText('Alex Tan', { exact: true }).waitFor();
+        if (founderMoved) {
+          await founderMoved;
+          const founder = page.getByTestId('founder-position');
+          assert.equal(
+            await founder.getByText('Founder', { exact: true }).count(),
+            1,
+          );
+          await page.getByText('Secretary', { exact: true }).waitFor();
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await page.waitForFunction(() => {
+            const badge = document.querySelector(
+              '[data-testid="founder-position"]',
+            );
+            return badge && getComputedStyle(badge).transform === 'none';
+          });
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+        }
         await snapshot('members');
         await click('Back');
         await page

@@ -177,7 +177,10 @@ function Directory({
                         <Heading>
                           {profileName(member, language) || member.student_id}
                         </Heading>
-                        <PositionLabels positions={member.positions ?? []} />
+                        <PositionLabels
+                          positions={member.positions ?? []}
+                          animateFounder
+                        />
                       </View>
                     </View>
                     <Body>

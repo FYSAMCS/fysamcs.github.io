@@ -1,3 +1,4 @@
+import { HomeCredits } from '../../src/features/home/credits';
 import { Today } from '../../src/features/home/today';
 import { PositionLabels } from '../../src/components/position-labels';
 import { useMemberPositions } from '../../src/features/club/positions';
@@ -144,6 +145,7 @@ export default function Home() {
           </>
         )
       )}
+      <HomeCredits />
     </Screen>
   );
 }

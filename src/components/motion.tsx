@@ -59,6 +59,32 @@ export function MotionProvider({ children }: PropsWithChildren) {
   );
 }
 export const useReducedMotion = () => useContext(MotionContext);
+export function useGlitchOffset(active = true, playthrough = 0) {
+  const reduced = useReducedMotion();
+  const [offset] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!active || reduced) return;
+    const nudge = (toValue: number, duration: number) =>
+      Animated.timing(offset, {
+        toValue,
+        duration,
+        useNativeDriver: Platform.OS !== 'web',
+      });
+    const animation = Animated.sequence([
+      Animated.delay(240),
+      nudge(2, 40),
+      nudge(-1, 35),
+      nudge(0, 65),
+    ]);
+    animation.start();
+    return () => {
+      animation.stop();
+      offset.setValue(0);
+    };
+  }, [active, offset, playthrough, reduced]);
+  return reduced ? undefined : offset;
+}
+
 type RevealProps = PropsWithChildren<{
   style?: StyleProp<ViewStyle>;
   delay?: number;
