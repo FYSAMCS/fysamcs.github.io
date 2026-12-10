@@ -1,3 +1,4 @@
+import { Credits } from '../src/features/account/credits';
 import { returnToSource } from '../src/navigation/history';
 import { useLanguage } from '../src/locales/provider';
 import { ThemePicker } from '../src/components/theme-picker';
@@ -100,6 +101,7 @@ export default function Settings() {
         variant="secondary"
         onPress={() => returnToSource('settings')}
       />
+      <Credits />
     </Screen>
   );
 }

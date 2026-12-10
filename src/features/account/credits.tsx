@@ -16,13 +16,7 @@ const creator = '张之腾 Cheong Zhi Teng';
 const departments = [
   [
     'Production',
-    [
-      'Founder',
-      'Created by',
-      'Executive producer',
-      'Directed by',
-      'Written by',
-    ],
+    ['Founder', 'Created by', 'Project coordination', 'Documentation'],
   ],
   [
     'Design',
@@ -50,24 +44,24 @@ const departments = [
     [
       'Quality assurance',
       'Bug hunting',
-      'Continuity',
-      'Test direction',
+      'Regression testing',
+      'Test planning',
       'Final review',
     ],
   ],
   [
-    'Post-production',
+    'Launch and support',
     [
-      'Edited by',
-      'Title design',
+      'Copy editing',
+      'Brand design',
       'Credits editor',
-      'End credits',
+      'Release verification',
       'Special thanks',
     ],
   ],
 ] as const;
 
-export function HomeCredits() {
+export function Credits() {
   const { t } = useLanguage();
   const reduced = useReducedMotion();
   const { height } = useWindowDimensions();
@@ -121,7 +115,7 @@ export function HomeCredits() {
     <>
       <Button
         title={t('Credits')}
-        variant="ghost"
+        variant="secondary"
         onPress={() => {
           restart();
           setOpen(true);
@@ -228,7 +222,7 @@ export function HomeCredits() {
                   textAlign: 'center',
                 }}
               >
-                {t('The end')}
+                {t('Thanks for using MicroHub')}
               </Text>
             </View>
           </View>

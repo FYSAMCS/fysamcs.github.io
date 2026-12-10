@@ -806,77 +806,12 @@ async function main() {
           .getByRole('button', { name: 'Meet the members', exact: true })
           .waitFor();
         await snapshot('home');
-        if (
-          !legacyProfile &&
-          ((size.name === 'phone' && scheme === 'light') ||
-            (size.name === 'desktop' && scheme === 'dark'))
-        ) {
-          const moved = page.waitForFunction(() => {
-            const row = document.querySelector(
-              '[data-testid="founder-credit"]',
-            );
-            if (!row) return false;
-            const transform = getComputedStyle(row).transform;
-            return (
-              transform !== 'none' &&
-              Math.abs(new DOMMatrix(transform).m41) > 0.5
-            );
-          });
-          await click('Credits');
-          await moved;
-          const roll = page.getByTestId('credit-roll');
-          assert.equal(
-            await roll
-              .getByText('张之腾 Cheong Zhi Teng', { exact: true })
-              .count(),
-            26,
-          );
-          assert.equal(
-            await roll.getByText('Founder', { exact: true }).count(),
-            1,
-          );
-          await page.waitForFunction(
-            () =>
-              document.querySelector('[data-testid="credit-roll"]')?.scrollTop >
-              15,
-          );
-          await click('Pause credits');
-          const paused = await roll.evaluate((el) => el.scrollTop);
-          await page.waitForTimeout(250);
-          assert.ok(
-            Math.abs(paused - (await roll.evaluate((el) => el.scrollTop))) <= 2,
-          );
-          await click('Play credits');
-          await page.waitForFunction(
-            (previous) =>
-              document.querySelector('[data-testid="credit-roll"]')?.scrollTop >
-              previous + 8,
-            paused,
-          );
-          await click('Replay credits');
-          assert.ok((await roll.evaluate((el) => el.scrollTop)) < 30);
-          await click('Close credits');
-          await roll.waitFor({ state: 'hidden' });
-          await page.emulateMedia({ reducedMotion: 'reduce' });
-          await click('Credits');
-          await roll.waitFor();
-          assert.equal(
-            await page
-              .getByRole('button', { name: 'Pause credits', exact: true })
-              .count(),
-            0,
-          );
-          await page.waitForTimeout(250);
-          assert.equal(await roll.evaluate((el) => el.scrollTop), 0);
-          assert.equal(
-            await roll
-              .getByTestId('founder-credit')
-              .evaluate((el) => getComputedStyle(el).transform),
-            'none',
-          );
-          await click('Close credits');
-          await page.emulateMedia({ reducedMotion: 'no-preference' });
-        }
+        assert.equal(
+          await page
+            .getByRole('button', { name: 'Credits', exact: true })
+            .count(),
+          0,
+        );
         const shellId =
           size.width >= 1024
             ? 'desktop-sidebar'
@@ -1152,6 +1087,85 @@ async function main() {
           .getByText('Appearance & language', { exact: true })
           .waitFor();
         await snapshot('settings');
+        if (
+          !legacyProfile &&
+          ((size.name === 'phone' && scheme === 'light') ||
+            (size.name === 'desktop' && scheme === 'dark'))
+        ) {
+          const moved = page.waitForFunction(() => {
+            const row = document.querySelector(
+              '[data-testid="founder-credit"]',
+            );
+            if (!row) return false;
+            const transform = getComputedStyle(row).transform;
+            return (
+              transform !== 'none' &&
+              Math.abs(new DOMMatrix(transform).m41) > 0.5
+            );
+          });
+          await click('Credits');
+          await moved;
+          const roll = page.getByTestId('credit-roll');
+          assert.equal(
+            await roll
+              .getByText('张之腾 Cheong Zhi Teng', { exact: true })
+              .count(),
+            25,
+          );
+          assert.equal(
+            await roll.getByText('Founder', { exact: true }).count(),
+            1,
+          );
+          assert.equal(
+            await roll.getByText('Directed by', { exact: true }).count(),
+            0,
+          );
+          assert.equal(
+            await roll.getByText('Documentation', { exact: true }).count(),
+            1,
+          );
+          await page.waitForFunction(
+            () =>
+              document.querySelector('[data-testid="credit-roll"]')?.scrollTop >
+              15,
+          );
+          await click('Pause credits');
+          const paused = await roll.evaluate((el) => el.scrollTop);
+          await page.waitForTimeout(250);
+          assert.ok(
+            Math.abs(paused - (await roll.evaluate((el) => el.scrollTop))) <= 2,
+          );
+          await click('Play credits');
+          await page.waitForFunction(
+            (previous) =>
+              document.querySelector('[data-testid="credit-roll"]')?.scrollTop >
+              previous + 8,
+            paused,
+          );
+          await click('Replay credits');
+          assert.ok((await roll.evaluate((el) => el.scrollTop)) < 30);
+          await click('Close credits');
+          await roll.waitFor({ state: 'hidden' });
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await click('Credits');
+          await roll.waitFor();
+          assert.equal(
+            await page
+              .getByRole('button', { name: 'Pause credits', exact: true })
+              .count(),
+            0,
+          );
+          await page.waitForTimeout(250);
+          assert.equal(await roll.evaluate((el) => el.scrollTop), 0);
+          assert.equal(
+            await roll
+              .getByTestId('founder-credit')
+              .evaluate((el) => getComputedStyle(el).transform),
+            'none',
+          );
+          await click('Close credits');
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+        }
         await click('Back to All Tools');
         await tool('Resources').click();
         if (fixture) {
