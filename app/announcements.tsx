@@ -1,8 +1,5 @@
-import {
-  returnToSource,
-  useRouteParams,
-  useUpdateListParams,
-} from '../src/navigation/history';
+import { ListBackButton } from '../src/components/list-back-button';
+import { useRouteParams, useUpdateListParams } from '../src/navigation/history';
 import { router } from 'expo-router';
 
 import {
@@ -140,6 +137,7 @@ export default function Announcements() {
   const { id, scope } = useRouteParams('announcements');
   return (
     <Screen layout={id ? 'detail' : 'list'} title={t('Announcements')}>
+      <ListBackButton route="announcements" detail={Boolean(id)} />
       <Access route="announcements">
         {({ profile }) =>
           id ? (
@@ -149,11 +147,6 @@ export default function Announcements() {
           )
         }
       </Access>
-      <Button
-        title={t('Back')}
-        variant="secondary"
-        onPress={() => returnToSource('announcements')}
-      />
     </Screen>
   );
 }

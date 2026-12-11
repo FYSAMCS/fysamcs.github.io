@@ -188,9 +188,7 @@ async function checkResource({
         .count(),
       0,
     );
-    await outsider
-      .getByRole('button', { name: 'Back to resources', exact: true })
-      .click();
+    await outsider.getByRole('button', { name: 'Back', exact: true }).click();
     await outsider.waitForURL(
       (url) =>
         /\/resources\/?$/.test(url.pathname) && !url.searchParams.has('id'),

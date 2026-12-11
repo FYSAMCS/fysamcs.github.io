@@ -3,7 +3,7 @@ import {
   useRouteParams,
   useUpdateListParams,
 } from '../../navigation/history';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { router } from 'expo-router';
 import { useLanguage } from '../../locales/provider';
 import {
@@ -42,15 +42,12 @@ function PlainRows({ children }: React.PropsWithChildren) {
 
 export function AttendanceOverview({ teach }: { teach: boolean }) {
   const { t, dueLabel } = useLanguage();
-  const [legacyHistory, setHistory] = useState(false);
-  const [legacyPage, setLegacyPage] = useState(0);
   const classic = process.env.EXPO_PUBLIC_ATTENDANCE_V2 === '1';
   const params = useRouteParams('attendance');
   const update = useUpdateListParams('attendance');
-  const history = classic ? legacyHistory : params.view === 'past';
-  const page = classic ? legacyPage : Number(params.page ?? 0);
-  const setPage = (value: number) =>
-    classic ? setLegacyPage(value) : update({ page: String(value) });
+  const history = params.view === 'past';
+  const page = Number(params.page ?? 0);
+  const setPage = (value: number) => update({ page: String(value) });
   const Rows = classic ? PlainRows : RowList;
   const SessionRow = classic ? Card : ListItem;
   const scopes = useAttendanceRead(
@@ -88,12 +85,7 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
             ['past', t('Session history')],
           ]}
           value={history ? 'past' : 'now'}
-          onChange={(s) => {
-            if (classic) {
-              setHistory(s === 'past');
-              setLegacyPage(0);
-            } else update({ view: s, page: '0' });
-          }}
+          onChange={(view) => update({ view, page: '0' })}
         />
       </Card>
       {teach && !classic && scopes.error && (

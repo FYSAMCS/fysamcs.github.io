@@ -142,7 +142,7 @@ async function main() {
       ...(process.env.VISUAL_SIZE?.split(',').includes('laptop')
         ? [{ name: 'laptop', width: 1366, height: 768 }]
         : []),
-      { name: 'full-hd', width: 1920, height: 900 },
+      { name: 'full-hd', width: 1920, height: 1080 },
     ]) {
       if (
         process.env.VISUAL_SIZE &&
@@ -488,6 +488,8 @@ async function main() {
                           created_at: '2026-11-16T00:00:00Z',
                           profiles: {
                             display_name: 'Jamie Lee',
+                            name_en: 'Jamie Lee',
+                            name_zh: '欧阳陈林张黄长姓名测试学生',
                             student_id: '000002',
                             class_name: 'S1 Science',
                           },
@@ -883,39 +885,27 @@ async function main() {
           assert.equal(await width(), 208);
         }
         if (['desktop', 'laptop', 'full-hd'].includes(size.name)) {
+          const appearance = primary.getByRole('combobox', {
+            name: 'Appearance',
+          });
+          await appearance.focus();
+          await appearance.press('End');
+          assert.equal(await appearance.inputValue(), 'dark');
+          await appearance.press('Alt+ArrowDown');
+          await appearance.press('Escape');
+          assert.ok(
+            await appearance.evaluate((el) => el === document.activeElement),
+          );
+          await appearance.selectOption('system');
           await primary
             .getByRole('link', { name: 'Go to Learning', exact: true })
             .click();
-          const rows = page
-            .getByTestId('screen-content')
-            .filter({
-              has: page.getByRole('heading', { name: 'Learning', exact: true }),
-            })
-            .getByTestId('navigation-row')
-            .filter({ visible: true });
-          await rows.filter({ hasText: 'Resources' }).waitFor();
-          assert.equal(
-            await rows
-              .filter({ hasText: /Homework|My submissions|Markings/ })
-              .count(),
-            0,
-          );
-          for (const row of await rows.all()) {
-            const [icon, label, arrow] = await row.evaluate((element) =>
-              Array.from(element.children, (child) => {
-                const { x, y, height } = child.getBoundingClientRect();
-                return { x, center: y + height / 2 };
-              }),
-            );
-            assert(
-              icon.x < label.x && label.x < arrow.x,
-              'navigation row uses horizontal layout',
-            );
-            assert(
-              Math.abs(icon.center - label.center) < 5 &&
-                Math.abs(label.center - arrow.center) < 5,
-            );
-          }
+          await page
+            .getByRole('heading', { name: 'Learning resources', exact: true })
+            .waitFor();
+          await page
+            .getByRole('textbox', { name: 'Search learning resources' })
+            .waitFor();
           await snapshot('learning-navigation');
           await page.goBack();
           await page
@@ -1120,13 +1110,27 @@ async function main() {
             assert.equal(response.status(), 200);
             await page.goto('about:blank');
             await page.goto(url, { waitUntil: 'commit' });
-            const destination = route === 'notifications' ? '/' : '/learning';
+            const destination = route === 'notifications' ? '/' : '/resources';
             await page.waitForURL(
               (url) =>
                 url.pathname.replace(/\/$/, '') ===
                   (basePath + destination).replace(/\/$/, '') && !url.search,
             );
           }
+          await page.goto(origin + basePath + '/');
+          await page.getByText('Upcoming agenda', { exact: true }).waitFor();
+        }
+        if (size.width >= 1280) {
+          await page.goto(origin + basePath + '/events/?day=2026-02-31');
+          await page
+            .getByText('Enter a valid date.', { exact: true })
+            .waitFor();
+          await click('Clear date');
+          await page.waitForURL((url) => !url.searchParams.has('day'));
+          await page.getByLabel('Event date (MYT)').fill('2028-02-29');
+          await page.waitForURL(
+            (url) => url.searchParams.get('day') === '2028-02-29',
+          );
           await page.goto(origin + basePath + '/');
           await page.getByText('Upcoming agenda', { exact: true }).waitFor();
         }
@@ -1171,6 +1175,18 @@ async function main() {
         await openTools();
         await tool('Settings').waitFor();
         assert.equal(await tool('Administration').count(), 0);
+        if (size.width >= 1280) {
+          await tool('Session history').click();
+          await page.waitForURL(
+            (url) => url.searchParams.get('view') === 'past',
+          );
+          await page.goBack();
+          await tool('Open now').click();
+          await page.waitForURL(
+            (url) => url.searchParams.get('view') === 'now',
+          );
+          await page.goBack();
+        }
         await snapshot('more');
         await tool('Settings').click();
         await page
@@ -1331,6 +1347,35 @@ async function main() {
           await tool('Administration').click();
         }
         await page.getByText('Jamie Lee', { exact: true }).waitFor();
+        if (size.width >= 1280) {
+          for (const [expand, approve, decline, collapse] of [
+            [
+              'View application details',
+              'Approve membership',
+              'Decline application',
+              'Hide application details',
+            ],
+            ['查看申请详情', '批准入会', '拒绝申请', '收起申请详情'],
+          ]) {
+            const chinese = approve === '批准入会';
+            if (chinese) await click('切换至简体中文');
+            await click(expand);
+            const positions = await Promise.all(
+              [approve, decline].map((name) =>
+                page.getByRole('button', { name, exact: true }).boundingBox(),
+              ),
+            );
+            assert.ok(Math.abs(positions[0].y - positions[1].y) < 5);
+            if (chinese) {
+              await page
+                .getByText('欧阳陈林张黄长姓名测试学生', { exact: true })
+                .waitFor();
+              await snapshot('administration-zh');
+            }
+            await click(collapse);
+            if (chinese) await click('Switch to English');
+          }
+        }
         await snapshot('administration');
         await click('Decline application');
         await page.getByText('Decline application?', { exact: true }).waitFor();

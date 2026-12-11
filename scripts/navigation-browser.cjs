@@ -124,25 +124,22 @@ function navigationBrowser({ page, origin, basePath, email }) {
       return true;
     },
     async member() {
-      await openAndSignIn('/learning/', '/learning');
-      await heading('Learning').waitFor();
-      await link('Resources').click();
+      await openAndSignIn('/learning/', '/resources');
+      await heading('Learning resources').waitFor();
       await button(resourceTitle).waitFor();
       await button(resourceTitle).click();
       await button('Download file').waitFor();
       const detail = page.url();
       assert.equal(new URL(detail).searchParams.get('id'), resource);
-      await button('Back to resources').click();
+      await button('Back').click();
       await button(resourceTitle).waitFor();
       await wait('/resources');
       await page.goForward();
       await page.waitForURL(detail);
-      await button('Back to resources').click();
+      await button('Back').click();
       await button(resourceTitle).waitFor();
-      await page.goBack();
-      await wait('/learning');
       await openAndSignIn('/resources/?id=' + resource, '/resources');
-      await button('Back to resources').click();
+      await button('Back').click();
       await page.waitForURL(
         (url) =>
           urlPath(url) === expected('/resources') &&
@@ -180,7 +177,7 @@ function navigationBrowser({ page, origin, basePath, email }) {
             url.searchParams.get('next') === id,
         );
         await signIn();
-        await wait(pathname);
+        await wait(id === 'learning' ? '/resources' : pathname);
         await identity;
         await page.getByRole('heading').first().waitFor();
       }
@@ -466,8 +463,8 @@ function navigationBrowser({ page, origin, basePath, email }) {
       assert.equal(login.searchParams.has('mode'), false);
       assert.equal(login.searchParams.has('search'), false);
       await signIn();
-      await wait('/learning');
-      await heading('Learning').waitFor();
+      await wait('/resources');
+      await heading('Learning resources').waitFor();
     },
   };
 }

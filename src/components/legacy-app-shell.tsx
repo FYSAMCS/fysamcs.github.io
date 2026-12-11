@@ -93,7 +93,7 @@ function DesktopNavigation() {
           </Link>
         ))}
       </ScrollView>
-      <ThemePicker />
+      <ThemePicker compact />
     </SafeAreaView>
   );
 }

@@ -1,5 +1,9 @@
 # Development progress
 
+## Desktop design repairs · release verification
+
+Based on production 531adaa. The release includes direct Learning access to resources, aligned application review actions, task-based navigation, consistent back controls, calendar date validation and a keyboard-accessible desktop appearance selector. All 171 automated tests, type checking, lint, formatting and the Pages export passed. Chromium passed 17 desktop dark-mode screen checks using isolated fixtures, including cross-page membership approval. No database migration.
+
 ## 作业归档与学生多选 · 2026-12-11
 
 作业入口退役，旧链接导向学习或首页。正式 Supabase 迁移 `20261211071144_retire_homework.sql` 停用旧接口、三项作业定时任务及三个更改历史名单的触发器。归档前后均核对 4 项作业、3 份提交、2 项评阅记录、3 条附件记录及 3 个私有文件。旧资料保留在数据库和私有存储。

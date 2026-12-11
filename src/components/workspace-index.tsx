@@ -31,7 +31,7 @@ function IndexLinks({ items }: { items: readonly Item[] }) {
     const title = typeof item === 'string' ? routes[id].title : item.title;
     return (
       <NavigationRow
-        key={id + (section ?? '')}
+        key={typeof item === 'string' ? id : [id, section, item.view].join('/')}
         icon={routes[id].icon}
         title={t(title)}
         href={routeHref(id, {
@@ -68,17 +68,24 @@ export function CompatibilityIndex({ identity }: { identity: Identity }) {
   const member = activeMember(identity);
   if (member) {
     groups.push(
-      { id: 'learning', items: ['learning', ...learning] },
-      { id: 'attendance', items: ['attendance'] },
-      { id: 'community', items: ['community', ...community] },
+      { id: 'learning', items: learning },
+      {
+        id: 'attendance',
+        items: [
+          { id: 'attendance', view: 'now', title: 'Open now' },
+          { id: 'attendance', view: 'past', title: 'Session history' },
+        ],
+      },
+      { id: 'community', items: community },
     );
     if (identity.role !== 'member')
       groups.push({
         id: 'management',
         items: [
-          'management',
           reviews,
-          ...(identity.role === 'super_admin' ? ['club-admin' as const] : []),
+          ...(identity.role === 'super_admin'
+            ? ['club-admin' as const, groupMaintenance]
+            : []),
         ],
       });
   }

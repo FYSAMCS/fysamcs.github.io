@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import {
   StudentChoice,
   StudentSelectionBar,
@@ -194,66 +195,87 @@ function Applications({ bilingual }: { bilingual: boolean }) {
             </>
           )}
           {rows.slice(0, pageSize).map((row) => (
-            <Card
-              key={row.id}
-              style={
-                width >= 840
-                  ? {
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: 24,
-                    }
-                  : undefined
-              }
-            >
-              <Badge label={t('Awaiting review')} />
-              <Heading>{profileName(row.profiles, language)}</Heading>
+            <Card key={row.id}>
+              <View
+                style={
+                  width >= 840
+                    ? {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 24,
+                      }
+                    : undefined
+                }
+              >
+                <View
+                  style={{
+                    flexShrink: 1,
+                    minWidth: 0,
+                    gap: 4,
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  <Badge label={t('Awaiting review')} />
+                  <Heading>{profileName(row.profiles, language)}</Heading>
+                  <Body>
+                    {t('Applied')} {dayLabel(row.created_at)}
+                  </Body>
+                </View>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    flexWrap: width >= 840 ? 'nowrap' : 'wrap',
+                    gap: 8,
+                  }}
+                >
+                  {!classic && (
+                    <Button
+                      title={t(
+                        details === row.id
+                          ? 'Hide application details'
+                          : 'View application details',
+                      )}
+                      variant="ghost"
+                      onPress={() =>
+                        setDetails(details === row.id ? null : row.id)
+                      }
+                    />
+                  )}
+                  {selection.enabled ? (
+                    <StudentChoice
+                      name={profileName(row.profiles, language)}
+                      checked={selection.has(row)}
+                      disabled={busy}
+                      onPress={() => selection.toggle(row)}
+                    />
+                  ) : (
+                    <>
+                      <Button
+                        icon="check"
+                        title={t('Approve membership')}
+                        busy={busy}
+                        onPress={() => void review([row.id], true)}
+                      />
+                      <Button
+                        title={t('Decline application')}
+                        variant="secondary"
+                        busy={busy}
+                        onPress={() =>
+                          setDecision({ ids: [row.id], approve: false })
+                        }
+                      />
+                    </>
+                  )}
+                </View>
+              </View>
               {(classic || details === row.id) && (
                 <Body>
                   {[row.profiles.student_id, row.profiles.class_name]
                     .filter(Boolean)
                     .join(' · ')}
                 </Body>
-              )}
-              <Body>
-                {t('Applied')} {dayLabel(row.created_at)}
-              </Body>
-              {!classic && (
-                <Button
-                  title={t(
-                    details === row.id
-                      ? 'Hide application details'
-                      : 'View application details',
-                  )}
-                  variant="ghost"
-                  onPress={() => setDetails(details === row.id ? null : row.id)}
-                />
-              )}
-              {selection.enabled ? (
-                <StudentChoice
-                  name={profileName(row.profiles, language)}
-                  checked={selection.has(row)}
-                  disabled={busy}
-                  onPress={() => selection.toggle(row)}
-                />
-              ) : (
-                <>
-                  <Button
-                    icon="check"
-                    title={t('Approve membership')}
-                    busy={busy}
-                    onPress={() => void review([row.id], true)}
-                  />
-                  <Button
-                    title={t('Decline application')}
-                    variant="secondary"
-                    busy={busy}
-                    onPress={() =>
-                      setDecision({ ids: [row.id], approve: false })
-                    }
-                  />
-                </>
               )}
             </Card>
           ))}

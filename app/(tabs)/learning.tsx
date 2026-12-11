@@ -1,4 +1,5 @@
-import { WorkspaceIndex } from '../../src/components/workspace-index';
-export default function Workspace() {
-  return <WorkspaceIndex id="learning" />;
+import { Redirect } from 'expo-router';
+
+export default function Learning() {
+  return <Redirect href="/resources" />;
 }

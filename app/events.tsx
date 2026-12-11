@@ -1,11 +1,9 @@
-import {
-  returnToSource,
-  useRouteParams,
-  useUpdateListParams,
-} from '../src/navigation/history';
+import { Platform } from 'react-native';
+import { ListBackButton } from '../src/components/list-back-button';
+import { useRouteParams, useUpdateListParams } from '../src/navigation/history';
 import { EventAttendanceButton } from '../src/features/attendance/event-button';
-import { useState } from 'react';
-import { router } from 'expo-router';
+import { EventDateFilter } from '../src/components/event-date-filter';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Access } from '../src/features/access';
 import {
   ClassScope,
@@ -22,7 +20,6 @@ import {
   Body,
   SectionTitle,
   NavigationRow,
-  Field,
   Screen,
   Notice,
   Badge,
@@ -38,7 +35,9 @@ function Calendar({ teach }: { teach: boolean }) {
   const scope = params.scope ?? 'all';
   const update = useUpdateListParams('events');
   const page = Number(params.page ?? 0);
-  const [day, setDay] = useState(params.day ?? '');
+  const raw = useLocalSearchParams().day;
+  const inputDay = Array.isArray(raw) ? raw.join(',') : (raw ?? '');
+  const day = params.day ?? '';
   const setPage = (value: number) => update({ page: String(value) });
   const events = useEvents(scope, day, page),
     groups = useClassGroups(teach);
@@ -67,17 +66,10 @@ function Calendar({ teach }: { teach: boolean }) {
           groups={teach ? groups.data : []}
         />
 
-        <Field
-          label={t('Event date (MYT)')}
-          hint={t('YYYY-MM-DD · Leave blank for upcoming events.')}
-          value={day}
-          onChangeText={(s) => {
-            setDay(s);
-            if (!s) update({ day: undefined, page: '0' });
-            else if (/^\d{4}-\d{2}-\d{2}$/.test(s))
-              update({ day: s, page: '0' });
-            else setPage(0);
-          }}
+        <EventDateFilter
+          key={Platform.OS === 'web' ? 'date' : inputDay}
+          value={inputDay}
+          change={(value) => update({ day: value || undefined, page: '0' })}
         />
       </Card>
       {!events.data ? (
@@ -186,6 +178,7 @@ export default function Events() {
   const { id, scope, day } = useRouteParams('events');
   return (
     <Screen layout={id ? 'detail' : 'list'} title={t('Club events')}>
+      <ListBackButton route="events" detail={Boolean(id)} />
       <Access route="events">
         {(user) =>
           id ? (
@@ -204,7 +197,6 @@ export default function Events() {
           )
         }
       </Access>
-      <Button title={t('Back')} onPress={() => returnToSource('events')} />
     </Screen>
   );
 }

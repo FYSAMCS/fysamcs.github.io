@@ -21,7 +21,7 @@ const oneOf =
 const scope = (value: string) =>
   oneOf('all', 'big', 'mine')(value) || uuid(value);
 const page = (value: string) => /^(0|[1-9][0-9]{0,6})$/.test(value);
-const day = (value: string) =>
+export const isCalendarDay = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(value)) &&
   new Date(value).toISOString().slice(0, 10) === value;
@@ -126,7 +126,7 @@ export const routes = {
     'calendar',
     'member',
     '/community',
-    { scope, day, view: oneOf('month', 'week', 'agenda') },
+    { scope, day: isCalendarDay, view: oneOf('month', 'week', 'agenda') },
   ),
   groups: route(
     '/groups',
@@ -170,7 +170,7 @@ export const routes = {
     'calendar',
     'member',
     '/calendar',
-    { scope, day, page, id: uuid },
+    { scope, day: isCalendarDay, page, id: uuid },
   ),
   'event-editor': route(
     '/event-editor',
@@ -179,7 +179,7 @@ export const routes = {
     'calendar',
     'member',
     '/events',
-    { id: uuid, mode: day, scope },
+    { id: uuid, mode: isCalendarDay, scope },
   ),
   'club-tools': route(
     '/club-tools',

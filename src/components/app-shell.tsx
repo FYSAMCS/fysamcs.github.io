@@ -165,7 +165,11 @@ function ResponsiveShell({ children }: PropsWithChildren) {
     const entry = routes[id];
     const selected = activeEntry === id;
     return (
-      <Link key={id} href={routeHref(id)} asChild>
+      <Link
+        key={id}
+        href={routeHref(id === 'learning' ? 'resources' : id)}
+        asChild
+      >
         <MotionPressable
           accessibilityRole="link"
           accessibilityLabel={t('Go to') + ' ' + t(entry.title)}
@@ -245,7 +249,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
             )}
             <ScrollView contentContainerStyle={{ gap: 4, paddingVertical: 8 }}>
               {items}
-              {!rail && <ThemePicker />}
+              {!rail && <ThemePicker compact />}
             </ScrollView>
           </SafeAreaView>
         )}

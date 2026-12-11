@@ -455,6 +455,7 @@ export const zh: Readonly<Record<string, string>> = {
   'Loading events…': '正在加载活动…',
   'End must follow start.': '结束时间必须晚于开始时间。',
   'Event changed. Refresh and try again.': '活动已被更新，请刷新后再试。',
+  'Clear date': '清除日期',
   'Enter a valid date.': '请输入有效日期。',
   'Calendar is awaiting a database update.': '日历将在数据库更新后启用。',
 

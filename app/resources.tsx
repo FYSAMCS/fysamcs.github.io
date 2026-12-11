@@ -1,8 +1,5 @@
-import {
-  returnToSource,
-  useRouteParams,
-  useUpdateListParams,
-} from '../src/navigation/history';
+import { ListBackButton } from '../src/components/list-back-button';
+import { useRouteParams, useUpdateListParams } from '../src/navigation/history';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform } from 'react-native';
@@ -314,6 +311,7 @@ export default function Resources() {
       immediate
       title={t('Learning resources')}
     >
+      {id !== undefined && <ListBackButton route="resources" detail />}
       <Access route="resources">
         {({ profile }) =>
           validId ? (
@@ -329,13 +327,6 @@ export default function Resources() {
           )
         }
       </Access>
-      {id !== undefined && (
-        <Button
-          title={t('Back to resources')}
-          variant="secondary"
-          onPress={() => returnToSource('resources', '/resources')}
-        />
-      )}
     </Screen>
   );
 }

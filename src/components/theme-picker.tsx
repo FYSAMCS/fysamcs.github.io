@@ -1,10 +1,46 @@
 import { useLanguage } from '../locales/provider';
-import { View, Text } from 'react-native';
+import { Platform, View, Text } from 'react-native';
 import { useTheme } from '../theme/provider';
 import { MotionPressable } from './motion';
-export function ThemePicker() {
+export function ThemePicker({ compact = false }: { compact?: boolean }) {
   const { t, language } = useLanguage();
   const { theme, mode, setMode } = useTheme();
+  if (compact && Platform.OS === 'web')
+    return (
+      <select
+        aria-label={t('Appearance')}
+        value={mode}
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          if (value === 'system' || value === 'light' || value === 'dark')
+            setMode(value);
+        }}
+        style={{
+          width: '100%',
+          minHeight: theme.target.minimum,
+          fontFamily: theme.font,
+          fontSize: 14,
+          color: theme.color.text,
+          background: theme.color.surface,
+          border: '1px solid ' + theme.color.borderControl,
+          borderRadius: theme.componentRadii.control,
+          paddingInline: 8,
+        }}
+      >
+        {(['system', 'light', 'dark'] as const).map((value) => (
+          <option key={value} value={value}>
+            {t('Appearance')} ·{' '}
+            {t(
+              value === 'system'
+                ? 'System'
+                : value === 'light'
+                  ? 'Light'
+                  : 'Dark',
+            )}
+          </option>
+        ))}
+      </select>
+    );
   return (
     <View
       accessibilityLabel={t('Appearance')}
