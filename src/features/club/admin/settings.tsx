@@ -3,8 +3,8 @@ import { Button, Card, Field, Heading } from '../../../components/ui';
 import { client } from '../../../lib/supabase';
 import { useLanguage } from '../../../locales/provider';
 import { useFocusedQuery } from '../../focused-query';
-import { useHomeworkAction } from '../../homework/api';
-import { FetchState, Messages } from '../../homework/controls';
+import { useFormAction } from '../../form-action';
+import { FetchState, Messages } from '../../../components/form-controls';
 import { ProfilePhoto } from '../../profile-photo';
 
 import { clubRpc, type Club } from './data';
@@ -43,7 +43,7 @@ function ClubForm({
   refresh: () => Promise<void>;
 }) {
   const { t } = useLanguage(),
-    act = useHomeworkAction(),
+    act = useFormAction(),
     [name, setName] = useState(club.name),
     [desc, setText] = useState(club.description);
   return (

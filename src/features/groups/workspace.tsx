@@ -1,3 +1,8 @@
+import {
+  StudentChoice,
+  StudentSelectionBar,
+  useStudentSelection,
+} from '../../components/student-selection';
 import { GroupHistory, GroupPeopleActions } from './maintenance';
 import { useContentWidth } from '../../components/layouts/layout-context';
 import { routeHref } from '../../navigation/routes';
@@ -29,13 +34,14 @@ import {
   changeGroup,
   deleteGroup,
   loadGroups,
+  changeGroupStudents,
   type Change,
   type Group,
   type Person,
   type Workspace,
 } from './api';
 
-type Preview = { args: Change; label: string };
+type Preview = { args: Change; label: string; students?: string[] };
 export function GroupWorkspace({
   root,
   user,
@@ -67,6 +73,7 @@ export function GroupWorkspace({
   const [groupName, setGroupName] = useState('');
   const [search, setSearch] = useState('');
   const [personId, setPersonId] = useState('');
+  const selection = useStudentSelection((row: Person) => row.id);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -139,6 +146,19 @@ export function GroupWorkspace({
       v?.toLowerCase().includes(search.trim().toLowerCase()),
     );
   const candidates = data?.candidates ?? [];
+  const unassignedStudents = candidates
+    .filter(
+      (p) =>
+        matches(p) &&
+        p.eligible &&
+        !p.teacher &&
+        !p.teach_access &&
+        !p.group_id,
+    )
+    .slice(0, 30);
+  const rosterStudents = (group?.roster ?? []).filter(
+    (p) => matches(p) && p.group_id === group?.id,
+  );
   const person =
     group?.roster.find((p) => p.id === personId) ??
     candidates.find((p) => p.id === personId);
@@ -166,8 +186,9 @@ export function GroupWorkspace({
   async function apply() {
     if (!preview || !start()) return;
     try {
-      const gid =
-        preview.args.p_action === 'archive'
+      const gid = preview.students
+        ? await changeGroupStudents(preview.args, preview.students)
+        : preview.args.p_action === 'archive'
           ? await deleteGroup(
               preview.args.p_group!,
               preview.args.p_revision!,
@@ -179,8 +200,7 @@ export function GroupWorkspace({
                 : preview.args,
             );
       rememberGroup(gid);
-      if (preview.args.p_action === 'create') setArchived(false);
-      setGroupName('');
+      selection.close();
       await reload();
     } catch (e) {
       const message = errorMessage(e);
@@ -198,6 +218,7 @@ export function GroupWorkspace({
   const maintenance = root && (managing || classic);
   const management = maintenance && group?.manage && group.state !== 'archived';
   const pickGroup = (g: Group) => {
+    selection.close();
     rememberGroup(g.id);
     setSearch('');
     setPersonId('');
@@ -310,6 +331,7 @@ export function GroupWorkspace({
               variant="ghost"
               onPress={() => {
                 setArchived(!showArchived);
+                selection.close();
                 setPreview(null);
                 setPersonId('');
               }}
@@ -344,7 +366,7 @@ export function GroupWorkspace({
                     />
                   )}
                   {(!managing || classic) && (
-                    <GroupContent group={group} root={root} user={user} />
+                    <GroupContent group={group} root={root} />
                   )}
                   {root && group.manage && !classic && !managing && (
                     <NavigationRow
@@ -387,6 +409,85 @@ export function GroupWorkspace({
                     !group.roster.some((p) => p.leader && p.eligible) && (
                       <Notice text={t('An active leader is needed.')} />
                     )}
+                  {management && (
+                    <StudentSelectionBar
+                      selection={selection}
+                      visible={
+                        selection.selected.some((p) => !p.group_id)
+                          ? unassignedStudents
+                          : rosterStudents
+                      }
+                      busy={busy}
+                    />
+                  )}
+                  {management &&
+                    selection.enabled &&
+                    selection.selected.length > 0 && (
+                      <>
+                        {[
+                          [
+                            'assign',
+                            selection.selected.every(
+                              (p) =>
+                                !p.group_id &&
+                                p.eligible &&
+                                !p.teacher &&
+                                !p.teach_access,
+                            ),
+                          ],
+                          [
+                            'remove',
+                            selection.selected.every(
+                              (p) => p.group_id === group.id,
+                            ),
+                          ],
+                          [
+                            'promote',
+                            selection.selected.every(
+                              (p) =>
+                                p.group_id === group.id &&
+                                p.eligible &&
+                                !p.leader,
+                            ) &&
+                              selection.selected.length +
+                                group.roster.filter((p) => p.leader).length <=
+                                2,
+                          ],
+                          [
+                            'demote',
+                            selection.selected.every(
+                              (p) => p.group_id === group.id && p.leader,
+                            ),
+                          ],
+                        ].map(
+                          ([action, available]) =>
+                            available && (
+                              <Button
+                                key={String(action)}
+                                title={t(actions[String(action)]!)}
+                                disabled={busy}
+                                onPress={() => {
+                                  setPreview({
+                                    args: {
+                                      p_action: String(action),
+                                      p_group: group.id,
+                                      p_revision: group.revision,
+                                    },
+                                    label: [
+                                      t(actions[String(action)]!),
+                                      group.name,
+                                      ...selection.selected.map(label),
+                                    ].join(' · '),
+                                    students: selection.selected.map(
+                                      (p) => p.id,
+                                    ),
+                                  });
+                                }}
+                              />
+                            ),
+                        )}
+                      </>
+                    )}
                   {group.roster.filter(matches).map((p) => {
                     const role =
                       p.id === group.teacher_id
@@ -401,7 +502,21 @@ export function GroupWorkspace({
                       (p.eligible ? '' : ' · ' + t('Inactive'));
                     return (
                       <View key={p.id} style={{ gap: 6 }}>
-                        {management ? (
+                        {management && selection.enabled ? (
+                          p.group_id === group.id ? (
+                            <StudentChoice
+                              name={title}
+                              checked={selection.has(p)}
+                              disabled={
+                                busy ||
+                                selection.selected.some((row) => !row.group_id)
+                              }
+                              onPress={() => selection.toggle(p)}
+                            />
+                          ) : (
+                            <Body>{title}</Body>
+                          )
+                        ) : management ? (
                           <Button
                             title={title}
                             variant="secondary"
@@ -435,17 +550,45 @@ export function GroupWorkspace({
               )}
             </View>
             <View style={{ flex: wide ? 1 : undefined, minWidth: 0 }}>
-              {group && management && (
-                <GroupPeopleActions
-                  group={group}
-                  candidates={candidates}
-                  matches={matches}
-                  person={person}
-                  label={label}
-                  choose={choose}
-                  propose={propose}
-                />
-              )}
+              {group &&
+                management &&
+                (selection.enabled ? (
+                  <Card>
+                    <Heading>{t('Unassigned members')}</Heading>
+                    <Button
+                      title={t('Select visible unassigned students')}
+                      variant="secondary"
+                      disabled={
+                        busy ||
+                        !unassignedStudents.length ||
+                        selection.selected.some((p) => !!p.group_id)
+                      }
+                      onPress={() => selection.add(unassignedStudents)}
+                    />
+                    {unassignedStudents.map((p) => (
+                      <StudentChoice
+                        key={p.id}
+                        name={label(p)}
+                        checked={selection.has(p)}
+                        disabled={
+                          busy ||
+                          selection.selected.some((row) => !!row.group_id)
+                        }
+                        onPress={() => selection.toggle(p)}
+                      />
+                    ))}
+                  </Card>
+                ) : (
+                  <GroupPeopleActions
+                    group={group}
+                    candidates={candidates}
+                    matches={matches}
+                    person={person}
+                    label={label}
+                    choose={choose}
+                    propose={propose}
+                  />
+                ))}
             </View>
           </View>
           {preview && (
@@ -485,11 +628,7 @@ export function GroupWorkspace({
                     onChangeText={setPassword}
                     editable={!busy}
                   />
-                  <Notice
-                    text={t(
-                      'Students will become unassigned. Previous submissions and grades are kept.',
-                    )}
-                  />
+                  <Notice text={t('Students will become unassigned.')} />
                 </>
               )}
               <Button
@@ -525,28 +664,12 @@ export function GroupWorkspace({
     </>
   );
 }
-function GroupContent({
-  group,
-  root,
-  user,
-}: {
-  group: Group;
-  root: boolean;
-  user: string;
-}) {
+function GroupContent({ group, root }: { group: Group; root: boolean }) {
   const { t } = useLanguage();
   return (
     <>
       {group.state === 'active' && (
         <>
-          <NavigationRow
-            icon="homework"
-            title={t('Assignments in this group')}
-            href={routeHref('homework', {
-              scope: group.id,
-              view: 'mine',
-            })}
-          />
           <NavigationRow
             icon="announcement"
             title={t('Announcements in this group')}
@@ -559,42 +682,28 @@ function GroupContent({
           />
         </>
       )}
-      {group.state === 'active' &&
-        (root || group.roster.some((p) => p.id === user && p.leader)) && (
-          <CreationActions>
-            <Button
-              title={t('Create assignment')}
-              onPress={() =>
-                router.push({
-                  pathname: '/assignment-editor',
-                  params: { scope: group.id },
-                })
-              }
-            />
-            {root && (
-              <>
-                <Button
-                  title={t('New announcement')}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/announcement-editor',
-                      params: { scope: group.id },
-                    })
-                  }
-                />
-                <Button
-                  title={t('New event')}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/event-editor',
-                      params: { scope: group.id },
-                    })
-                  }
-                />
-              </>
-            )}
-          </CreationActions>
-        )}
+      {group.state === 'active' && root && (
+        <CreationActions>
+          <Button
+            title={t('New announcement')}
+            onPress={() =>
+              router.push({
+                pathname: '/announcement-editor',
+                params: { scope: group.id },
+              })
+            }
+          />
+          <Button
+            title={t('New event')}
+            onPress={() =>
+              router.push({
+                pathname: '/event-editor',
+                params: { scope: group.id },
+              })
+            }
+          />
+        </CreationActions>
+      )}
     </>
   );
 }

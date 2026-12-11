@@ -388,6 +388,7 @@ export function Button({
   fullWidth = false,
   icon,
   expanded,
+  selected,
 }: {
   title: string;
   accessibilityLabel?: string;
@@ -398,6 +399,7 @@ export function Button({
   fullWidth?: boolean;
   icon?: IconName;
   expanded?: boolean;
+  selected?: boolean;
 }) {
   const { t } = useLanguage();
   const secondary = variant === 'secondary';
@@ -408,7 +410,12 @@ export function Button({
     <MotionPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: busy || disabled, busy, expanded }}
+      accessibilityState={{
+        disabled: busy || disabled,
+        busy,
+        expanded,
+        selected,
+      }}
       disabled={busy || disabled}
       onPress={onPress}
       style={({ pressed, hovered }) => [

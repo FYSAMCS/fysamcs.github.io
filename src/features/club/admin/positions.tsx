@@ -10,15 +10,19 @@ import {
   Notice,
 } from '../../../components/ui';
 import { useLanguage } from '../../../locales/provider';
-import { useHomeworkAction } from '../../homework/api';
-import { Choices, FetchState, Messages } from '../../homework/controls';
+import { useFormAction } from '../../form-action';
+import {
+  Choices,
+  FetchState,
+  Messages,
+} from '../../../components/form-controls';
 
 import { positionTitle } from '../positions';
 import { clubRpc, usePositions, type Position } from './data';
 export function Positions() {
   const { t, language } = useLanguage(),
     q = usePositions(),
-    act = useHomeworkAction();
+    act = useFormAction();
   const [edit, setEdit] = useState<Position | null>(null),
     [name, setName] = useState(''),
     [nameZh, setNameZh] = useState(''),

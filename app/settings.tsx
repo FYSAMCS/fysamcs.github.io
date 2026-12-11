@@ -36,15 +36,6 @@ export default function Settings() {
               <ThemePicker />
               {!classic && <LanguageToggle />}
             </Card>
-            {!classic && identity.member && (
-              <Card>
-                <NavigationRow
-                  icon="bell"
-                  title={t('Notification preferences')}
-                  href={routeHref('notifications', { view: 'preferences' })}
-                />
-              </Card>
-            )}
             <Card>
               <SectionTitle icon="shield">
                 {t('Account & privacy')}

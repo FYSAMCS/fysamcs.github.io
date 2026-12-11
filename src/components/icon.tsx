@@ -8,7 +8,6 @@ const paths = {
   edit: 'm14 5 5 5M4 20l4-1 13-13-4-4L4 15Z',
   code: 'm8 5-7 7 7 7m8-14 7 7-7 7m-3-17-2 20',
   home: 'm3 10 9-8 9 8v11h-6v-7H9v7H3Z',
-  homework: 'M9 4H5v18h14V4h-4M9 2h6v5H9ZM8 11h8m-8 4h8m-8 4h5',
   attendance: 'M7 2v4m10-4v4M3 9h18M3 4h18v18H3Zm4 11 3 3 7-7',
   calendar: 'M7 2v4m10-4v4M3 9h18M3 4h18v18H3Zm4 9h2m4 0h2m-8 4h2m4 0h2',
   members:

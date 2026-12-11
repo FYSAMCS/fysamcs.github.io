@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
   homeworkBackend,
+  retirementMigration,
   admin,
   alice,
   bob,
@@ -10,7 +11,9 @@ import {
 } from './homework-backend.mjs';
 
 test('checked audiences, private weekly deadlines and authorized latest-version queues', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const id = randomUUID();
   const scalar = async (user, sql, args = []) =>
@@ -74,7 +77,9 @@ test('checked audiences, private weekly deadlines and authorized latest-version 
 });
 
 test('group publication counts the roster while retaining management access', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const group = randomUUID(),
     event = randomUUID(),

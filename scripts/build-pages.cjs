@@ -1,5 +1,8 @@
 // Node 24 can load the same public configuration validator as the app.
-const { routes: registry } = require('../src/navigation/routes.ts');
+const {
+  routes: registry,
+  retiredRoutes,
+} = require('../src/navigation/routes.ts');
 const { readPublicConfig } = require('../src/lib/config.ts');
 const { execFileSync } = require('node:child_process');
 const {
@@ -103,9 +106,10 @@ for (const file of readdirSync(app, { withFileTypes: true, recursive: true })) {
   if (route.length) routes.add(path.join(...route));
 }
 const registered = new Set(
-  Object.values(registry)
-    .map(({ pathname }) => pathname.slice(1))
-    .filter(Boolean),
+  [
+    ...Object.values(registry).map(({ pathname }) => pathname.slice(1)),
+    ...Object.keys(retiredRoutes),
+  ].filter(Boolean),
 );
 for (const route of routes)
   if (!registered.has(route)) throw new Error('Unregistered route: /' + route);

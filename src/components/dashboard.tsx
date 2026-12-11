@@ -7,10 +7,9 @@ import {
   useAnnouncements,
 } from '../features/announcements';
 import { useRef, useState } from 'react';
-import { ClassScope } from '../features/class-scope';
+import { ClassScope, useClassGroups } from '../features/class-scope';
 import { profileName } from '../lib/profile-name';
 import { useLanguage } from '../locales/provider';
-import { useHomework, homeworkUnavailable } from '../features/homework/api';
 import { ContentGrid } from './layout';
 import { MotionPressable } from './motion';
 import { router } from 'expo-router';
@@ -27,8 +26,7 @@ import type { Identity } from '../features/identity';
 import type { Theme } from '../theme/tokens';
 import { useTheme } from '../theme/provider';
 import { Icon } from './icon';
-import { StudyArt } from './illustrations/campus';
-import { Avatar, Body, Brand, Card, IconButton, SectionTitle } from './ui';
+import { Avatar, Body, Brand, Card, SectionTitle } from './ui';
 
 export function ClubHeader({
   identity,
@@ -64,13 +62,6 @@ export function ClubHeader({
         }
         subtitle={context ?? identity?.clubName ?? 'Your school club'}
       />
-      {identity?.member && identity.profile.status === 'active' && (
-        <IconButton
-          icon="bell"
-          label={t('Notifications')}
-          onPress={() => router.push('/notifications')}
-        />
-      )}
       <View ref={anchor} collapsable={false}>
         <MotionPressable
           accessibilityRole="button"
@@ -214,16 +205,14 @@ function OverviewLink({
           {
             borderTopWidth: 3,
             borderTopColor:
-              icon === 'homework'
-                ? theme.color.violet
-                : icon === 'calendar'
-                  ? theme.color.blue
-                  : icon === 'announcement'
-                    ? theme.color.amber
-                    : theme.color.primary,
+              icon === 'calendar'
+                ? theme.color.blue
+                : icon === 'announcement'
+                  ? theme.color.amber
+                  : theme.color.primary,
           },
         ]}
-        delay={icon === 'homework' ? 60 : 100}
+        delay={100}
       >
         <View style={styles.cardHeading}>
           <View style={styles.copy}>
@@ -238,64 +227,15 @@ function OverviewLink({
 }
 export function ClubOverview({ teach = false }: { teach?: boolean }) {
   const [scope, setScope] = useState('all');
-  const groups = useHomework('hw_scopes');
-
-  const { t, dueLabel } = useLanguage();
-  const work = useHomework(
-    scope === 'all' ? 'hw_summary' : 'class_homework_summary',
-    scope === 'all' ? {} : { p_scope: scope },
-  );
+  const groups = useClassGroups(teach);
+  const { t } = useLanguage();
   const announcements = useAnnouncements(0, true, scope);
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   return (
     <>
-      <ClassScope
-        value={scope}
-        change={setScope}
-        groups={teach ? groups.data : []}
-      />
+      <ClassScope value={scope} change={setScope} groups={groups.data} />
       <ContentGrid>
-        <OverviewLink
-          label={t('Assignment workspace')}
-          title={t('Your assignments')}
-          icon="homework"
-          onPress={() => router.push('/(tabs)/homework')}
-        >
-          <View style={styles.assignment}>
-            <View style={styles.copy}>
-              <Text style={styles.cardSubtitle}>
-                {work.error
-                  ? t(
-                      work.error === homeworkUnavailable
-                        ? homeworkUnavailable
-                        : 'Assignments could not load',
-                    )
-                  : !work.data
-                    ? t('Loading assignments…')
-                    : (work.data.next?.title ?? t('You’re all caught up'))}
-              </Text>
-              {work.data && (
-                <Body>
-                  {work.data.todo}
-                  {t(' to do                ')}
-                  {work.data.next
-                    ? t(' · Due ') + dueLabel(work.data.next.due_at)
-                    : ''}
-                </Body>
-              )}
-              {work.data?.pending != null && (
-                <Body>
-                  {work.data.submitted}
-                  {t(' submitted · ')}
-                  {work.data.pending}
-                  {t(' awaiting review              ')}
-                </Body>
-              )}
-            </View>
-            <StudyArt />
-          </View>
-        </OverviewLink>
         <OverviewLink
           label={t('Attendance')}
           title={t('Attendance check-in')}
@@ -373,7 +313,6 @@ const makeStyles = (theme: Theme) =>
       color: theme.color.muted,
       textAlign: 'center',
     },
-    assignment: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     copy: { flex: 1, gap: 10 },
     overviewCard: { padding: 14, gap: 8 },
     cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },

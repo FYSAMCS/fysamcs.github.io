@@ -17,17 +17,10 @@ import {
   Screen,
   Notice,
 } from '../src/components/ui';
-import {
-  dateInput,
-  parseDate,
-  useHomework,
-  useHomeworkAction,
-} from '../src/features/homework/api';
-import {
-  Choices,
-  Messages,
-  FetchState,
-} from '../src/features/homework/controls';
+import { dateInput, parseDate } from '../src/lib/malaysia-time';
+import { useClassGroups } from '../src/features/class-scope';
+import { useFormAction } from '../src/features/form-action';
+import { Choices, Messages, FetchState } from '../src/components/form-controls';
 
 import { useFormExit } from '../src/features/form-exit';
 import { useFocusedQuery } from '../src/features/focused-query';
@@ -43,7 +36,7 @@ function EventForm({
   done: (saved: boolean) => void;
 }) {
   const { t } = useLanguage();
-  const action = useHomeworkAction();
+  const action = useFormAction();
   const [event, setEvent] = useState(initial),
     [start, setStart] = useState(dateInput(initial.starts_at)),
     [end, setEnd] = useState(dateInput(initial.ends_at));
@@ -184,7 +177,7 @@ function EventForm({
 
 function Editor({ id, day }: { id?: string; day?: string }) {
   const { scope } = useLocalSearchParams();
-  const groups = useHomework('hw_scopes');
+  const groups = useClassGroups();
   const [empty] = useState<ClassEvent>(() => ({
     id: uuid.v4(),
     group_id: null,

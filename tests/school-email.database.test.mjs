@@ -1,10 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { homeworkBackend, admin, alice } from './homework-backend.mjs';
+import {
+  homeworkBackend,
+  retirementMigration,
+  admin,
+  alice,
+} from './homework-backend.mjs';
 
 test('school-domain accounts require verification and approval and work without a student number', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const newcomer = randomUUID();
   const second = randomUUID();

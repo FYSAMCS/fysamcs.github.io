@@ -1,12 +1,12 @@
 import { Body, Button, Card, Field, Notice } from '../../components/ui';
 import { useLanguage } from '../../locales/provider';
-import { useHomeworkAction } from '../homework/api';
+import { useFormAction } from '../form-action';
 import type { ReactNode } from 'react';
 
 export function ActionMessage({
   action,
 }: {
-  action: ReturnType<typeof useHomeworkAction>;
+  action: ReturnType<typeof useFormAction>;
 }) {
   const { t } = useLanguage();
   return action.error ? (

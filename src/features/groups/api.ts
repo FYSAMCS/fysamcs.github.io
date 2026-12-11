@@ -85,3 +85,18 @@ export async function deleteGroup(
   invalidate('authorization');
   return group;
 }
+
+export async function changeGroupStudents(args: Change, students: string[]) {
+  const { data, error, status } = await client().rpc('group_change_students', {
+    p_group: args.p_group,
+    p_revision: args.p_revision,
+    p_action: args.p_action,
+    p_ids: students,
+  });
+  if (error) {
+    checkWritePermission(status, error.code);
+    throw error;
+  }
+  invalidate('authorization');
+  return data as string;
+}

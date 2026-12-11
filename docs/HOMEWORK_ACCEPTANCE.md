@@ -1,5 +1,7 @@
 # Homework acceptance
 
+This document records the pre-retirement implementation. Use commit `a186035` if you need to reproduce its original tests. The current app redirects old homework links to Learning.
+
 The feature branch uses the deployed client's existing membership and role checks. Apply its migrations in order to a disposable local Supabase project or a designated staging project. For a hosted target, first check its migration history and schema, including any foundation migrations previously applied in the SQL Editor. Review a CLI dry run before applying pending migrations. Deploy the compatible app after the database is ready.
 
 ## Portable database suite

@@ -21,9 +21,17 @@ const clock = '2030-10-01T04:00:00.000Z';
 const revision = 'ece88ae6d133099e7d7ab6cc9cebb5dafadae022';
 
 async function createFixture() {
-  const { homeworkBackend, admin, alice, bob, secondAdmin } =
-    await import('../tests/homework-backend.mjs');
-  const { db, as } = await homeworkBackend();
+  const {
+    homeworkBackend,
+    retirementMigration,
+    admin,
+    alice,
+    bob,
+    secondAdmin,
+  } = await import('../tests/homework-backend.mjs');
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   const value = async (actor, call, params = []) =>
     (await as(actor, 'select ' + call + ' as value', params))[0].value;
   const scopes = async (actor) =>

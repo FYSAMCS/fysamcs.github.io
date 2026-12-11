@@ -36,7 +36,6 @@ const primary = [
 ] as const;
 const desktopTools = [
   'home',
-  'homework',
   'learning',
   'attendance',
   'groups',
@@ -47,7 +46,6 @@ const desktopTools = [
 const navigationPreference = 'microhub.desktopNavigationCollapsed';
 
 const editors = new Set<RouteId>([
-  'assignment-editor',
   'resource-editor',
   'event-editor',
   'announcement-editor',
@@ -281,11 +279,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                       workspace && workspace !== 'tools' && workspace !== 'auth'
                         ? t(
                             routes[
-                              workspace === 'inbox'
-                                ? 'notifications'
-                                : workspace === 'account'
-                                  ? 'settings'
-                                  : workspace
+                              workspace === 'account' ? 'settings' : workspace
                             ].title,
                           )
                         : undefined

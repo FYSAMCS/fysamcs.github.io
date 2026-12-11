@@ -25,22 +25,6 @@ const day = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(value)) &&
   new Date(value).toISOString().slice(0, 10) === value;
-const assignmentList = {
-  scope,
-  page,
-  view: oneOf('mine', 'staff'),
-  filter: oneOf(
-    'all',
-    'todo',
-    'submitted',
-    'returned',
-    'draft',
-    'published',
-    'closed',
-    'archived',
-  ),
-};
-
 type AccessLevel =
   'public' | 'account' | 'member' | 'admin' | 'clubAdmin' | 'development';
 type Workspace =
@@ -50,7 +34,6 @@ type Workspace =
   | 'community'
   | 'management'
   | 'account'
-  | 'inbox'
   | 'tools'
   | 'auth';
 type ParameterRules = Record<string, (value: string) => boolean>;
@@ -89,43 +72,6 @@ export const routes = {
   ),
   recover: route('/recover', 'auth', 'Reset password', 'user', 'public'),
   learning: route('/learning', 'learning', 'Learning', 'book', 'member'),
-  homework: route(
-    '/homework',
-    'learning',
-    'Homework',
-    'homework',
-    'member',
-    '/learning',
-    assignmentList,
-  ),
-  submissions: route(
-    '/submissions',
-    'learning',
-    'My submissions',
-    'homework',
-    'member',
-    '/homework',
-    assignmentList,
-  ),
-  assignment: route(
-    '/assignment',
-    'learning',
-    'Assignment',
-    'homework',
-    'member',
-    '/homework',
-    { id: uuid, mode: oneOf('mine', 'receipt', 'queue', 'manage') },
-    'id',
-  ),
-  'assignment-editor': route(
-    '/assignment-editor',
-    'learning',
-    'Create assignment',
-    'homework',
-    'member',
-    '/homework',
-    { id: uuid, copy: uuid, scope },
-  ),
   resources: route(
     '/resources',
     'learning',
@@ -244,19 +190,6 @@ export const routes = {
     '/community',
     { section: oneOf('polls', 'tasks', 'rewards', 'privacy'), id: uuid },
   ),
-  notifications: route(
-    '/notifications',
-    'inbox',
-    'Notifications',
-    'bell',
-    'member',
-    '/',
-    {
-      view: oneOf('preferences'),
-      filter: oneOf('due', 'feedback', 'grading'),
-      page,
-    },
-  ),
   management: route(
     '/management',
     'management',
@@ -354,10 +287,20 @@ export function signInHref(
   };
 }
 
+export const retiredRoutes = {
+  homework: 'learning',
+  submissions: 'learning',
+  assignment: 'learning',
+  'assignment-editor': 'learning',
+  notifications: 'home',
+} as const;
+
 export function signinDestination(raw: RawParams): RouteHref {
   if (typeof raw.next !== 'string') return routeHref('home');
   // Old bookmarks used bare identifiers. Also accept app-relative paths.
   const next = raw.next.replace(/^\//, '').replace(/\/$/, '');
+  if (Object.hasOwn(retiredRoutes, next))
+    return routeHref(retiredRoutes[next as keyof typeof retiredRoutes]);
   if (!Object.hasOwn(routes, next)) return routeHref('home');
   const id = next as RouteId;
   const entry = routes[id];

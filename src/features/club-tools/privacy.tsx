@@ -11,8 +11,8 @@ import {
 } from '../../components/ui';
 import { ConfirmDialog } from '../../components/confirm-dialog';
 import { useLanguage } from '../../locales/provider';
-import { useHomeworkAction } from '../homework/api';
-import { Choices, FetchState, Paging } from '../homework/controls';
+import { useFormAction } from '../form-action';
+import { Choices, FetchState, Paging } from '../../components/form-controls';
 import {
   toolRpc,
   useCreateRequest,
@@ -51,7 +51,7 @@ function RequestEditor({
   const [description, setDescription] = useState('');
   const [confirm, setConfirm] = useState(false);
   const create = useCreateRequest();
-  const action = useHomeworkAction();
+  const action = useFormAction();
   return (
     <Card>
       <SectionTitle icon="shield">{t('New privacy request')}</SectionTitle>
@@ -122,7 +122,7 @@ function RequestCard({
   refresh: () => Promise<void>;
 }) {
   const { t, dueLabel } = useLanguage();
-  const action = useHomeworkAction();
+  const action = useFormAction();
   const [reply, setReply] = useState(item.reply);
   const [decision, setDecision] = useState('');
   const active = item.status === 'submitted' || item.status === 'reviewing';

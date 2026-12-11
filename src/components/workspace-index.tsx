@@ -43,7 +43,7 @@ function IndexLinks({ items }: { items: readonly Item[] }) {
   });
 }
 
-const learning = ['homework', 'submissions', 'resources'] as const;
+const learning = ['resources'] as const;
 const community = [
   'groups',
   'members',
@@ -81,7 +81,6 @@ export function CompatibilityIndex({ identity }: { identity: Identity }) {
           ...(identity.role === 'super_admin' ? ['club-admin' as const] : []),
         ],
       });
-    groups.push({ id: 'notifications', items: ['notifications'] });
   }
   groups.push({
     id: 'settings',

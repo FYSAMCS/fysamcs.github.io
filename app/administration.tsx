@@ -1,3 +1,8 @@
+import {
+  StudentChoice,
+  StudentSelectionBar,
+  useStudentSelection,
+} from '../src/components/student-selection';
 import { useContentWidth } from '../src/components/layouts/layout-context';
 import {
   returnToSource,
@@ -25,8 +30,7 @@ import {
   Badge,
   SectionTitle,
 } from '../src/components/ui';
-import { Paging } from '../src/features/homework/controls';
-import { pageSize } from '../src/features/homework/api';
+import { Paging, pageSize } from '../src/components/form-controls';
 import { Access } from '../src/features/access';
 import { client } from '../src/lib/supabase';
 import { errorMessage } from '../src/lib/validation';
@@ -41,7 +45,11 @@ const classic = (process.env.EXPO_PUBLIC_ADMIN_V2_SECTIONS ?? '')
 function Applications({ bilingual }: { bilingual: boolean }) {
   const { t, language, dayLabel } = useLanguage();
   const width = useContentWidth();
-  const [decline, setDecline] = useState<string | null>(null);
+  const [decision, setDecision] = useState<{
+    ids: string[];
+    approve: boolean;
+  } | null>(null);
+  const selection = useStudentSelection((row: Application) => row.id);
   const [legacyPage, setLegacyPage] = useState(0);
   const [details, setDetails] = useState<string | null>(null);
   const params = useRouteParams('administration');
@@ -96,15 +104,21 @@ function Applications({ bilingual }: { bilingual: boolean }) {
       counter.current++;
     };
   }, [load]);
-  const review = async (id: string, approve: boolean) => {
+  const review = async (ids: string[], approve: boolean) => {
     if (!start()) return;
     setError('');
     try {
-      const { error } = await client().rpc('review_membership', {
-        p_application_id: id,
-        p_approve: approve,
-      });
+      const { error } = await (ids.length === 1
+        ? client().rpc('review_membership', {
+            p_application_id: ids[0],
+            p_approve: approve,
+          })
+        : client().rpc('review_memberships', {
+            p_ids: ids,
+            p_approve: approve,
+          }));
       if (error) throw error;
+      selection.close();
       await load();
     } catch (error) {
       if (errorMessage(error) === 'Application already reviewed') {
@@ -118,13 +132,24 @@ function Applications({ bilingual }: { bilingual: boolean }) {
   return (
     <>
       <ConfirmDialog
-        visible={decline !== null}
-        title={t('Decline application?')}
-        message={t('The student can apply again after the waiting period.')}
+        visible={decision !== null}
+        title={t(
+          decision?.approve ? 'Approve membership' : 'Decline application?',
+        )}
+        message={
+          decision?.ids.length === 1 && !decision.approve
+            ? t('The student can apply again after the waiting period.')
+            : selection.selected
+                .map((row) => profileName(row.profiles, language))
+                .join(' · ')
+        }
         busy={busy}
-        onCancel={() => setDecline(null)}
+        onCancel={() => setDecision(null)}
         onConfirm={() => {
-          if (decline) void review(decline, false).then(() => setDecline(null));
+          if (decision)
+            void review(decision.ids, decision.approve).then(() =>
+              setDecision(null),
+            );
         }}
       />
       {loading ? (
@@ -137,6 +162,36 @@ function Applications({ bilingual }: { bilingual: boolean }) {
               <SectionTitle icon="check">{t('All caught up')}</SectionTitle>
               <Body>{t('No applications are waiting for review.')}</Body>
             </Card>
+          )}
+          <StudentSelectionBar
+            selection={selection}
+            visible={rows.slice(0, pageSize)}
+            busy={busy}
+          />
+          {selection.enabled && selection.selected.length > 0 && (
+            <>
+              <Button
+                title={t('Approve selected')}
+                busy={busy}
+                onPress={() =>
+                  setDecision({
+                    ids: selection.selected.map((row) => row.id),
+                    approve: true,
+                  })
+                }
+              />
+              <Button
+                title={t('Decline selected')}
+                variant="secondary"
+                busy={busy}
+                onPress={() =>
+                  setDecision({
+                    ids: selection.selected.map((row) => row.id),
+                    approve: false,
+                  })
+                }
+              />
+            </>
           )}
           {rows.slice(0, pageSize).map((row) => (
             <Card
@@ -175,18 +230,31 @@ function Applications({ bilingual }: { bilingual: boolean }) {
                   onPress={() => setDetails(details === row.id ? null : row.id)}
                 />
               )}
-              <Button
-                icon="check"
-                title={t('Approve membership')}
-                busy={busy}
-                onPress={() => void review(row.id, true)}
-              />
-              <Button
-                title={t('Decline application')}
-                variant="secondary"
-                busy={busy}
-                onPress={() => setDecline(row.id)}
-              />
+              {selection.enabled ? (
+                <StudentChoice
+                  name={profileName(row.profiles, language)}
+                  checked={selection.has(row)}
+                  disabled={busy}
+                  onPress={() => selection.toggle(row)}
+                />
+              ) : (
+                <>
+                  <Button
+                    icon="check"
+                    title={t('Approve membership')}
+                    busy={busy}
+                    onPress={() => void review([row.id], true)}
+                  />
+                  <Button
+                    title={t('Decline application')}
+                    variant="secondary"
+                    busy={busy}
+                    onPress={() =>
+                      setDecision({ ids: [row.id], approve: false })
+                    }
+                  />
+                </>
+              )}
             </Card>
           ))}
           <Button

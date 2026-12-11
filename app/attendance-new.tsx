@@ -20,12 +20,8 @@ import {
   type EventAttendanceSetup,
 } from '../src/features/attendance/api';
 import { AttendanceSession } from '../src/features/attendance/session';
-import {
-  Choices,
-  FetchState,
-  Messages,
-} from '../src/features/homework/controls';
-import { useHomeworkAction } from '../src/features/homework/api';
+import { Choices, FetchState, Messages } from '../src/components/form-controls';
+import { useFormAction } from '../src/features/form-action';
 function Create({
   eventId,
   setup,
@@ -36,7 +32,7 @@ function Create({
   onConflict?: () => Promise<void>;
 }) {
   const { t } = useLanguage(),
-    act = useHomeworkAction();
+    act = useFormAction();
   const scopes = useAttendanceRead(
     useCallback(
       () => (setup ? Promise.resolve([]) : attendance('attendance_scopes')),

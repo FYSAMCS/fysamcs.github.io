@@ -70,9 +70,7 @@ beforeEach(() => {
               }
             : name === 'v2_board'
               ? { items: [], manage: false }
-              : name === 'hw_summary'
-                ? { todo: 0, next: null, pending: null, submitted: null }
-                : [],
+              : [],
         error: null,
       }),
     ),
@@ -102,12 +100,20 @@ test('member home shows actual identity and a confirmed empty queue without mana
     screen.queryByRole('button', { name: 'Review membership applications' }),
   ).toBeNull();
   expect(
-    await screen.findByText('No assignments to work on in this scope.'),
+    await screen.findByText('No open personal tasks in this preview.'),
   ).toBeTruthy();
   expect(
-    screen.getByRole('link', { name: 'Assignment workspace' }),
-  ).toBeTruthy();
+    screen.queryByRole('link', { name: 'Assignment workspace' }),
+  ).toBeNull();
   expect(screen.queryByText('Teaching work')).toBeNull();
+  expect(
+    jest.mocked(client().rpc).mock.calls.map(([name]) => name),
+  ).not.toEqual(expect.arrayContaining(['daily_list']));
+  expect(
+    jest
+      .mocked(client().rpc)
+      .mock.calls.some(([name]) => /^(hw_|daily_due$)/.test(name)),
+  ).toBe(false);
 });
 test('pending applicant retains status action and cannot see member dashboard', async () => {
   identity({ ...member, member: false, application: 'pending' });
@@ -170,74 +176,4 @@ test('planned resource screen is gated and clearly states availability', async (
     screen.getByText('An approved club membership is required.'),
   ).toBeTruthy();
   expect(screen.queryByText('Coming in V2')).toBeNull();
-});
-
-test('home distinguishes a pending or failed assignment read from an empty queue', async () => {
-  let finish!: (value: { data: null; error: Error }) => void;
-  const pending = new Promise<{ data: null; error: Error }>((resolve) => {
-    finish = resolve;
-  });
-  const rpc = jest.fn((name, params) => {
-    if (name === 'daily_list' && params?.p_filter === 'todo') return pending;
-    if (name === 'announcement_feed' || name === 'v2_board')
-      return Promise.resolve({ data: { items: [] }, error: null });
-    return Promise.resolve({ data: [], error: null });
-  });
-  // PostgREST exposes the request as a thenable with transport cancellation.
-  const request = (...args: [string, Record<string, unknown>?]) => {
-    const response = rpc(...args);
-    return Object.assign(response, { abortSignal: () => response });
-  };
-  jest.mocked(client).mockReturnValue({
-    rpc: request,
-  } as unknown as ReturnType<typeof client>);
-  await render(
-    <QueryContext.Provider value={new QueryCoordinator()}>
-      <Home />
-    </QueryContext.Provider>,
-  );
-  expect(
-    screen.queryByText('No assignments to work on in this scope.'),
-  ).toBeNull();
-  finish({ data: null, error: new Error('Assignments interrupted') });
-  expect(await screen.findByText('Assignments interrupted')).toBeTruthy();
-  expect(
-    screen.queryByText('No assignments to work on in this scope.'),
-  ).toBeNull();
-});
-
-test('group staff can open the grading queue without a platform admin role', async () => {
-  const id = '00000000-0000-4000-8000-000000000024';
-  const rpc = jest.fn((name: string, params?: Record<string, unknown>) => {
-    const data =
-      name === 'hw_scopes'
-        ? [{ id, name: 'Falcons' }]
-        : name === 'daily_list' && params?.p_staff
-          ? [
-              {
-                id,
-                title: 'Group homework',
-                due_at: '2026-12-04T00:00:00Z',
-                lifecycle: 'published',
-                pending: 1,
-              },
-            ]
-          : name === 'announcement_feed' || name === 'v2_board'
-            ? { items: [] }
-            : [];
-    const response = Promise.resolve({ data, error: null });
-    return Object.assign(response, { abortSignal: () => response });
-  });
-  jest
-    .mocked(client)
-    .mockReturnValue({ rpc } as unknown as ReturnType<typeof client>);
-  await render(
-    <QueryContext.Provider value={new QueryCoordinator()}>
-      <Home />
-    </QueryContext.Provider>,
-  );
-  expect(
-    await screen.findByRole('link', { name: 'Group homework · Start grading' }),
-  ).toBeTruthy();
-  expect(screen.queryByText('Membership review')).toBeNull();
 });

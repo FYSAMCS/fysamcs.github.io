@@ -94,12 +94,6 @@ export function AccountLinks({
             onPress={() => go('/announcements')}
           />
           <NavigationRow
-            icon="bell"
-            title={t('Notifications')}
-            subtitle={t('Homework reminders')}
-            onPress={() => go('/notifications')}
-          />
-          <NavigationRow
             icon="book"
             title={t('Resources')}
             onPress={() => go('/resources')}

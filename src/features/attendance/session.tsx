@@ -1,3 +1,8 @@
+import {
+  StudentChoice,
+  StudentSelectionBar,
+  useStudentSelection,
+} from '../../components/student-selection';
 import { returnToSource } from '../../navigation/history';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -11,8 +16,13 @@ import {
 } from '../../components/ui';
 import { ConfirmDialog } from '../../components/confirm-dialog';
 import { useLanguage } from '../../locales/provider';
-import { useHomeworkAction } from '../homework/api';
-import { Choices, FetchState, Messages, Paging } from '../homework/controls';
+import { useFormAction } from '../form-action';
+import {
+  Choices,
+  FetchState,
+  Messages,
+  Paging,
+} from '../../components/form-controls';
 import {
   attendance,
   markLabel,
@@ -28,8 +38,10 @@ export function AttendanceSession({
   id: string;
   initialCode?: string;
 }) {
+  const selection = useStudentSelection((row: Roll) => row.student!);
+  const [batch, setBatch] = useState(false);
   const { t, language, dueLabel } = useLanguage();
-  const act = useHomeworkAction();
+  const act = useFormAction();
   const [code, setCode] = useState(initialCode),
     [input, setInput] = useState(''),
     [search, setSearch] = useState('');
@@ -212,6 +224,28 @@ export function AttendanceSession({
               setRosterPage(0);
             }}
           />
+          {s.manager && !s.live && (
+            <StudentSelectionBar
+              selection={selection}
+              visible={matches
+                .slice(currentPage * 20, currentPage * 20 + 20)
+                .filter((row) => row.student)}
+              busy={act.busy}
+            />
+          )}
+          {s.manager &&
+            !s.live &&
+            selection.enabled &&
+            selection.selected.length > 0 && (
+              <Button
+                title={t('Correct selected records')}
+                onPress={() => {
+                  setBatch(true);
+                  setMark('Present');
+                  setReason('');
+                }}
+              />
+            )}
           {matches
             .slice(currentPage * 20, currentPage * 20 + 20)
             .map((r, index) => {
@@ -220,18 +254,28 @@ export function AttendanceSession({
                 <Card key={r.student ?? index}>
                   <Heading>{name}</Heading>
                   <Badge label={t(markLabel(r.status))} />
-                  {s.manager && !s.live && (
-                    <Button
-                      title={t('Correct record')}
-                      accessibilityLabel={t('Correct record') + ' · ' + name}
-                      variant="secondary"
-                      onPress={() => {
-                        setEdit(r);
-                        setMark(r.status === 'Absent' ? 'Late' : 'Present');
-                        setReason('');
-                      }}
-                    />
-                  )}
+                  {s.manager &&
+                    !s.live &&
+                    r.student &&
+                    (selection.enabled ? (
+                      <StudentChoice
+                        name={name}
+                        checked={selection.has(r)}
+                        disabled={act.busy}
+                        onPress={() => selection.toggle(r)}
+                      />
+                    ) : (
+                      <Button
+                        title={t('Correct record')}
+                        accessibilityLabel={t('Correct record') + ' · ' + name}
+                        variant="secondary"
+                        onPress={() => {
+                          setEdit(r);
+                          setMark(r.status === 'Absent' ? 'Late' : 'Present');
+                          setReason('');
+                        }}
+                      />
+                    ))}
                 </Card>
               );
             })}
@@ -316,27 +360,45 @@ export function AttendanceSession({
         {!!act.error && <Notice error text={act.error} />}
       </ConfirmDialog>
       <ConfirmDialog
-        visible={!!edit && s.manager && !s.live}
+        visible={(!!edit || batch) && s.manager && !s.live}
         title={
-          t('Correct record') +
-          ' · ' +
-          (language === 'zh' ? edit?.zh : edit?.en)
+          batch
+            ? t('Correct selected records')
+            : t('Correct record') +
+              ' · ' +
+              (language === 'zh' ? edit?.zh : edit?.en)
         }
         busy={act.busy}
         danger={false}
         disabled={!reason.trim() || mark === edit?.status}
         confirmTitle={t('Save correction')}
-        onCancel={() => setEdit(null)}
+        onCancel={() => {
+          setEdit(null);
+          setBatch(false);
+        }}
         onConfirm={() =>
           void act.run(async () => {
             try {
-              await attendance('attendance_correct', {
-                p_id: id,
-                p_student: edit?.student,
-                p_revision: edit?.revision,
-                p_status: mark,
-                p_reason: reason.trim(),
-              });
+              if (batch) {
+                await attendance('attendance_correct_students', {
+                  p_id: id,
+                  p_rows: selection.selected.map(({ student, revision }) => ({
+                    student,
+                    revision,
+                  })),
+                  p_status: mark,
+                  p_reason: reason.trim(),
+                });
+                setBatch(false);
+                selection.close();
+              } else
+                await attendance('attendance_correct', {
+                  p_id: id,
+                  p_student: edit?.student,
+                  p_revision: edit?.revision,
+                  p_status: mark,
+                  p_reason: reason.trim(),
+                });
             } finally {
               setEdit(null);
               await result.refresh();
@@ -345,6 +407,13 @@ export function AttendanceSession({
           })
         }
       >
+        {batch && (
+          <Body>
+            {selection.selected
+              .map((row) => (language === 'zh' ? row.zh : row.en))
+              .join(' · ')}
+          </Body>
+        )}
         <Choices
           items={(['Present', 'Late', 'Absent'] as const).map((v) => [
             v,

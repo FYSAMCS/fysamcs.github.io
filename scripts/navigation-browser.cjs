@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const { routes } = require('../src/navigation/routes.ts');
 const {
-  assignment,
   announcementId,
   attendanceSession,
   committeeTitle,
@@ -36,7 +35,6 @@ function navigationBrowser({ page, origin, basePath, email }) {
     ([, entry]) => !['public', 'development'].includes(entry.access),
   );
   const objectParams = {
-    assignment: '?id=' + assignment + '&mode=receipt',
     'attendance-session': '?id=' + attendanceSession,
   };
   async function open(path) {
@@ -44,7 +42,7 @@ function navigationBrowser({ page, origin, basePath, email }) {
     // in-app action or a queued browser-history update from that scenario.
     if (page.url().startsWith(origin + '/')) await clearFixtureSession(page);
     await page.goto('about:blank');
-    const response = await page.goto(site + path);
+    const response = await page.goto(site + path, { waitUntil: 'commit' });
     assert.ok(response, 'Expected a document response for ' + path);
     assert.equal(response.status(), 200, path);
   }
@@ -193,70 +191,6 @@ function navigationBrowser({ page, origin, basePath, email }) {
       await wait('/management');
       return protectedRoutes.length;
     },
-    async editor() {
-      await openAndSignIn(
-        '/assignment-editor/?scope=big',
-        '/assignment-editor',
-      );
-      const title = page.getByLabel('Title', { exact: true });
-      await title.fill('Unsaved editor title');
-      const footer = page.getByTestId('editor-actions');
-      for (const width of [390, 820, 1280, 320, 390]) {
-        await page.setViewportSize({ width, height: 700 });
-        await footer
-          .getByRole('button', { name: 'Save draft and preview' })
-          .waitFor();
-        assert.equal(await title.inputValue(), 'Unsaved editor title');
-        const bounds = await footer.boundingBox();
-        assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 700);
-        assert.equal(await page.getByTestId('phone-navigation').count(), 0);
-      }
-    },
-    async authorAndGrader(fixture) {
-      const editor = page.url();
-      await button('Review publication').click();
-      await heading('Student preview').waitFor();
-      assert.equal(
-        page.url(),
-        editor,
-        'publication review stays in the editor',
-      );
-      await button('Continue editing').click();
-      assert.equal(
-        await page.getByLabel('Title', { exact: true }).inputValue(),
-        'Unsaved editor title',
-      );
-      await button('Review publication').click();
-      const publish = page.getByRole('button', {
-        name: /^Publish to Big class · [0-9]+ people$/,
-      });
-      await publish.click();
-      await wait('/assignment');
-      const id = new URL(page.url()).searchParams.get('id');
-      assert.ok(id);
-      await fixture.seedGrading(id);
-      await openAndSignIn(
-        '/assignment/?id=' + id + '&mode=queue',
-        '/assignment',
-      );
-      const feedback = page.getByLabel('Private feedback', { exact: true });
-      for (const text of [
-        'First returned feedback',
-        'Second returned feedback',
-      ]) {
-        await feedback.fill(text);
-        await button('Return and continue').click();
-        await button('Confirm return').click();
-        if (text === 'First returned feedback')
-          await page
-            .getByText('Second sample answer', { exact: true })
-            .waitFor();
-      }
-      await page.getByText('No more work to grade.', { exact: true }).waitFor();
-      await fixture.verifyGrading(id);
-      assert.equal(new URL(page.url()).searchParams.get('mode'), 'queue');
-      return true;
-    },
     async administration(setRole) {
       setRole('admin');
       await openAndSignIn('/club-admin/?section=invites', '/club-admin');
@@ -316,7 +250,8 @@ function navigationBrowser({ page, origin, basePath, email }) {
       await page
         .getByRole('heading', { name: 'Falcons', exact: true })
         .waitFor();
-      await link('Assignments in this group').waitFor();
+      await link('Announcements in this group').waitFor();
+      assert.equal(await link('Assignments in this group').count(), 0);
       assert.equal(await button('Create group').count(), 0);
       const group = new URL(page.url()).searchParams.get('scope');
       await button('Back to group maintenance').click();
@@ -460,16 +395,7 @@ function navigationBrowser({ page, origin, basePath, email }) {
       controls.pendingMembership = false;
 
       await openAndSignIn('/settings/', '/settings');
-      await link('Notification preferences').click();
-      await page.waitForURL(
-        (url) => url.searchParams.get('view') === 'preferences',
-      );
-      await button('Deadline reminders · On').click();
-      await button('Deadline reminders · Off').waitFor();
-      await button('Deadline reminders · Off').click();
-      await button('Deadline reminders · On').waitFor();
-      await button('Back').click();
-      await wait('/settings');
+      assert.equal(await link('Notification preferences').count(), 0);
       await link('Privacy requests').click();
       await button('New privacy request').click();
       await page
@@ -532,20 +458,16 @@ function navigationBrowser({ page, origin, basePath, email }) {
       return true;
     },
     async continuation() {
-      await open(
-        '/assignment/?id=' + assignment + '&mode=receipt&search=private',
-      );
+      await open('/assignment/?id=retired&mode=receipt&search=private');
       await wait('/sign-in');
       const login = new URL(page.url());
-      assert.equal(login.searchParams.get('next'), 'assignment');
-      assert.equal(login.searchParams.get('mode'), 'receipt');
+      assert.equal(login.searchParams.get('next'), 'learning');
+      assert.equal(login.searchParams.has('id'), false);
+      assert.equal(login.searchParams.has('mode'), false);
       assert.equal(login.searchParams.has('search'), false);
       await signIn();
-      await wait('/assignment');
-      assert.equal(new URL(page.url()).searchParams.get('id'), assignment);
-      assert.equal(new URL(page.url()).searchParams.get('mode'), 'receipt');
-      await button('Back to assignments').click();
-      await wait('/homework');
+      await wait('/learning');
+      await heading('Learning').waitFor();
     },
   };
 }

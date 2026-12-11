@@ -14,7 +14,7 @@ import type { QueryCoordinator } from './coordinator';
 // Scope includes the audience and view mode. Search and page can share visible
 // rows only while this screen stays focused in that same authorization scope.
 export function useScopedQuery<T>(
-  domain: 'resources' | 'assignments',
+  domain: 'resources',
   audience: string,
   params: string,
   load: (signal: AbortSignal) => Promise<T>,

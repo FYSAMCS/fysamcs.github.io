@@ -35,7 +35,6 @@ function DesktopNavigation() {
       [t('Members'), '/members', 'members'],
       [t('Announcements'), '/announcements', 'announcement'],
       [t('Events'), '/events', 'calendar'],
-      [t('Notifications'), '/notifications', 'bell'],
     );
   if (member && identity.role !== 'member')
     links.push([

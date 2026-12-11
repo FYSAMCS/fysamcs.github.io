@@ -1,8 +1,9 @@
+import { loadGroups } from './groups/api';
 import { findFeedItem } from './community-pages';
 import { useCallback } from 'react';
 import { client } from '../lib/supabase';
 import { useFocusedQuery } from './focused-query';
-import { Choices } from './homework/controls';
+import { Choices } from '../components/form-controls';
 import { useLanguage } from '../locales/provider';
 export function ClassScope({
   value,
@@ -27,6 +28,18 @@ export function ClassScope({
     />
   );
 }
+export function useClassGroups(enabled = true) {
+  return useFocusedQuery(
+    useCallback(async () => {
+      if (!enabled) return [];
+      const { groups } = await loadGroups();
+      return groups
+        .filter((group) => group.state === 'active')
+        .map((group) => ({ id: group.id, name: group.name }));
+    }, [enabled]),
+  );
+}
+
 export type ClassEvent = {
   id: string;
   group_id: string | null;

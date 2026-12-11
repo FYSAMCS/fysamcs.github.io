@@ -17,7 +17,7 @@ import {
   RowList,
   ListItem,
 } from '../../components/ui';
-import { Choices, FetchState, Paging } from '../homework/controls';
+import { Choices, FetchState, Paging } from '../../components/form-controls';
 import { attendance, markLabel, useAttendanceRead } from './api';
 
 export function AttendanceHome() {

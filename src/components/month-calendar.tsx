@@ -1,8 +1,7 @@
-import { Choices } from '../features/homework/controls';
+import { Choices } from './form-controls';
 import { EventAttendanceButton } from '../features/attendance/event-button';
 import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { client } from '../lib/supabase';
 import { router } from 'expo-router';
 import { eventsInRange, type ClassEvent } from '../features/class-scope';
 import { useFocusedQuery } from '../features/focused-query';
@@ -19,12 +18,6 @@ import {
   NavigationRow,
 } from './ui';
 
-type Deadline = {
-  id: string;
-  title: string;
-  due_at: string;
-  group_name: string | null;
-};
 const dayMs = 86_400_000;
 const offset = 8 * 3_600_000;
 function malaysianToday() {
@@ -132,7 +125,7 @@ export function MonthCalendar({
   selectDay?: (value: string) => void;
   selectView?: (value: string) => void;
 }) {
-  const { t, language, dueLabel } = useLanguage();
+  const { t, language } = useLanguage();
   const { theme } = useTheme();
   const [today, setToday] = useState(malaysianToday);
   useEffect(() => {
@@ -157,30 +150,6 @@ export function MonthCalendar({
       : start + (view === 'week' ? 7 : 1) * dayMs;
   const after = new Date(start - offset).toISOString();
   const before = new Date(end - offset).toISOString();
-  const deadlines = useFocusedQuery(
-    useCallback(
-      async (signal: AbortSignal) => {
-        const query = client().rpc('daily_due', {
-          p_scope: scope,
-          p_after: after,
-          p_before: before,
-        });
-        const { data, error } = await (process.env
-          .EXPO_PUBLIC_CALENDAR_REQUESTS_V2 === '1'
-          ? query
-          : query.abortSignal(signal));
-        if (error?.code === 'PGRST202') return null;
-        if (error) throw error;
-        return (data ?? []) as Deadline[];
-      },
-      [scope, after, before],
-    ),
-  );
-  const dueOn = (ms: number) =>
-    (deadlines.data ?? []).filter((item) => {
-      const when = Date.parse(item.due_at);
-      return when >= ms - offset && when < ms + dayMs - offset;
-    });
   const result = useFocusedQuery(
     useCallback(
       (signal: AbortSignal) =>
@@ -206,7 +175,6 @@ export function MonthCalendar({
   const first = start - ((new Date(start).getUTCDay() + 6) % 7) * dayMs;
   const weeks = Math.ceil((end - first) / (7 * dayMs));
   const entries = onDay(day.getTime());
-  const assignments = dueOn(day.getTime());
   return (
     <Card>
       <SectionTitle icon="calendar">{t('Club calendar')}</SectionTitle>
@@ -301,8 +269,7 @@ export function MonthCalendar({
                 const ms = first + (7 * week + i) * dayMs,
                   key = stamp(ms),
                   active = key === selected,
-                  marked = onDay(ms).some((e) => !e.cancelled),
-                  due = dueOn(ms).length > 0;
+                  marked = onDay(ms).some((e) => !e.cancelled);
                 if (ms < start || ms >= end)
                   return <View key={key} style={{ flex: 1 }} />;
                 return (
@@ -310,11 +277,7 @@ export function MonthCalendar({
                     key={key}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
-                    accessibilityLabel={[
-                      key,
-                      marked && t('Has events'),
-                      due && t('Homework due'),
-                    ]
+                    accessibilityLabel={[key, marked && t('Has events')]
                       .filter(Boolean)
                       .join(' · ')}
                     onPress={() => setSelected(key)}
@@ -350,14 +313,6 @@ export function MonthCalendar({
                           style={[
                             styles.dot,
                             { backgroundColor: theme.color.primary },
-                          ]}
-                        />
-                      )}
-                      {due && (
-                        <View
-                          style={[
-                            styles.dot,
-                            { backgroundColor: theme.color.violet },
                           ]}
                         />
                       )}
@@ -401,41 +356,9 @@ export function MonthCalendar({
           </View>
         ))
       )}
-      {deadlines.error ? (
-        <>
-          <Notice error text={deadlines.error} />
-          <Button title={t('Retry')} onPress={() => void deadlines.refresh()} />
-        </>
-      ) : deadlines.data === null ? (
-        <Body>{t('Homework dates need a database update.')}</Body>
-      ) : deadlines.data === undefined ? (
-        <Body>{t('Loading homework…')}</Body>
-      ) : (
-        assignments.map((item) => (
-          <NavigationRow
-            key={item.id}
-            icon="homework"
-            title={item.title}
-            subtitle={[
-              t('Homework due'),
-              item.group_name ?? t('Big class'),
-              dueLabel(item.due_at),
-            ].join(' · ')}
-            onPress={() =>
-              router.push({
-                pathname: '/assignment',
-                params: { id: item.id, mode: 'mine' },
-              })
-            }
-          />
-        ))
+      {result.data && !entries.length && (
+        <Body>{t('Nothing scheduled on this day.')}</Body>
       )}
-      {result.data &&
-        deadlines.data &&
-        !entries.length &&
-        !assignments.length && (
-          <Body>{t('Nothing scheduled on this day.')}</Body>
-        )}
       <Button
         title={t('Your club calendar')}
         variant="ghost"

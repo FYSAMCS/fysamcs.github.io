@@ -53,9 +53,10 @@ test('an administrator can reach the 31st pending application and return', async
       }),
     }),
   };
+  const rpc = jest.fn().mockResolvedValue({ error: null });
   jest
     .mocked(client)
-    .mockReturnValue({ from: () => query } as unknown as ReturnType<
+    .mockReturnValue({ from: () => query, rpc } as unknown as ReturnType<
       typeof client
     >);
   await render(<Administration />);
@@ -70,5 +71,24 @@ test('an administrator can reach the 31st pending application and return', async
   await screen.findByText('Applicant 31');
   await fireEvent.press(screen.getByRole('button', { name: 'Previous' }));
   await screen.findByText('Applicant 1');
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Multi-select students' }),
+  );
+  await fireEvent.press(
+    screen.getByRole('button', { name: /^Select · Applicant 1$/ }),
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+  await screen.findByText('Applicant 31');
+  await fireEvent.press(
+    screen.getByRole('button', { name: /^Select · Applicant 31$/ }),
+  );
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Approve selected' }),
+  );
+  await fireEvent.press(screen.getByRole('button', { name: /^Confirm$/ }));
+  expect(rpc).toHaveBeenCalledWith('review_memberships', {
+    p_ids: ['0', '30'],
+    p_approve: true,
+  });
   expect(query.order).toHaveBeenCalledWith('id');
 });

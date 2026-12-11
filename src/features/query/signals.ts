@@ -1,5 +1,5 @@
-type Domain = 'authorization' | 'resources' | 'assignments';
-const versions = { authorization: 0, resources: 0, assignments: 0 };
+type Domain = 'authorization' | 'resources';
+const versions = { authorization: 0, resources: 0 };
 export function domainVersion(domain: Domain) {
   return versions[domain];
 }

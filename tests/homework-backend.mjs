@@ -7,6 +7,8 @@ export const [admin, alice, bob, secondAdmin] = [1, 2, 3, 4].map(
 
 // Test-only Supabase-owned roles and JWT subject. Every homework query uses the
 // shipped migrations and authenticated role, including in the browser rehearsal.
+export const retirementMigration = '20261211071144_retire_homework.sql';
+
 export async function homeworkBackend({ beforeMigration } = {}) {
   const db = new PGlite({
     extensions: {

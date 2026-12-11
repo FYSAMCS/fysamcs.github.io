@@ -1,3 +1,8 @@
+import {
+  StudentChoice,
+  StudentSelectionBar,
+  useStudentSelection,
+} from '../../../components/student-selection';
 import { useState } from 'react';
 import { Platform, Text, type PressableProps } from 'react-native';
 import { ConfirmDialog } from '../../../components/confirm-dialog';
@@ -15,8 +20,13 @@ import {
 } from '../../../components/ui';
 import { useLanguage } from '../../../locales/provider';
 import { useTheme } from '../../../theme/provider';
-import { useHomeworkAction } from '../../homework/api';
-import { Choices, FetchState, Messages, Paging } from '../../homework/controls';
+import { useFormAction } from '../../form-action';
+import {
+  Choices,
+  FetchState,
+  Messages,
+  Paging,
+} from '../../../components/form-controls';
 import { useSearch } from '../../query/use-search';
 
 import {
@@ -52,7 +62,7 @@ export function MemberList({
       page,
     ),
     positions = usePositions(),
-    act = useHomeworkAction();
+    act = useFormAction();
   const groups = usePanel<{ id: string; name: string }[]>('groups');
   const options =
     person?.membership === 'inactive'
@@ -63,6 +73,20 @@ export function MemberList({
           person?.account === 'suspended' ? 'resume' : 'suspend',
           'remove',
         ];
+  const selection = useStudentSelection((row: Person) => row.id);
+  const [batch, setBatch] = useState(false);
+  const eligibleActions = batch
+    ? ['identity', 'position', 'suspend', 'resume', 'remove', 'restore'].filter(
+        (option) =>
+          selection.selected.every((row) =>
+            row.membership === 'inactive'
+              ? option === 'restore'
+              : option !== 'restore' &&
+                (option !== 'suspend' || row.account !== 'suspended') &&
+                (option !== 'resume' || row.account === 'suspended'),
+          ),
+      )
+    : options;
   const name = (p: Person) =>
     (language === 'zh' ? p.name_zh : p.name_en) ||
     p.display_name ||
@@ -104,6 +128,23 @@ export function MemberList({
         <FetchState error={q.error} retry={q.refresh} />
       ) : (
         <>
+          <StudentSelectionBar
+            selection={selection}
+            visible={q.data.slice(0, 20)}
+            busy={act.busy}
+          />
+          {selection.enabled && selection.selected.length > 0 && (
+            <Button
+              title={t('Manage selected members')}
+              onPress={() => {
+                setBatch(true);
+                setAction('');
+                setValue('');
+                setReason('');
+                setSelectedPositions([]);
+              }}
+            />
+          )}
           {q.data.length === 0 && <Body>{t('No matching members.')}</Body>}
           {q.data.slice(0, 20).map((p) => (
             <Card key={p.id}>
@@ -151,18 +192,26 @@ export function MemberList({
                   )}
                 </>
               )}
-              <Button
-                title={t('Manage member')}
-                onPress={() => {
-                  setPerson(p);
-                  setAction(
-                    p.membership === 'inactive' ? 'restore' : 'identity',
-                  );
-                  setValue(p.identity);
-                  setReason('');
-                  setSelectedPositions(p.position_ids ?? []);
-                }}
-              />
+              {selection.enabled ? (
+                <StudentChoice
+                  name={name(p)}
+                  checked={selection.has(p)}
+                  onPress={() => selection.toggle(p)}
+                />
+              ) : (
+                <Button
+                  title={t('Manage member')}
+                  onPress={() => {
+                    setPerson(p);
+                    setAction(
+                      p.membership === 'inactive' ? 'restore' : 'identity',
+                    );
+                    setValue(p.identity);
+                    setReason('');
+                    setSelectedPositions(p.position_ids ?? []);
+                  }}
+                />
+              )}
             </Card>
           ))}
           <Paging page={page} count={q.data.length} onChange={setPage} />
@@ -170,20 +219,40 @@ export function MemberList({
       )}
       <Messages action={act} />
       <ConfirmDialog
-        visible={!!person}
-        title={person ? name(person) : ''}
-        onCancel={() => setPerson(null)}
+        visible={!!person || batch}
+        title={
+          batch ? t('Manage selected members') : person ? name(person) : ''
+        }
+        onCancel={() => {
+          setPerson(null);
+          setBatch(false);
+        }}
         confirmTitle={t('Confirm change')}
         busy={act.busy}
         disabled={
           !reason.trim() ||
+          !eligibleActions.includes(action) ||
+          (action === 'identity' && !value) ||
           (action === 'position' && !positions.data) ||
           (action === 'identity' && value === person?.identity)
         }
         onConfirm={() =>
           void act.run(async () => {
             try {
-              if (action === 'position' && person!.position_ids) {
+              if (batch) {
+                await clubRpc('club_change_members', {
+                  p_rows: selection.selected.map(({ id, version }) => ({
+                    id,
+                    version,
+                  })),
+                  p_action: action,
+                  p_value: value || null,
+                  p_positions: selectedPositions,
+                  p_reason: reason.trim(),
+                });
+                setBatch(false);
+                selection.close();
+              } else if (action === 'position' && person!.position_ids) {
                 await clubRpc('club_set_member_positions', {
                   p_id: person!.id,
                   p_version: person!.version,
@@ -206,8 +275,11 @@ export function MemberList({
                 error &&
                 'message' in error &&
                 error.message === 'Record changed. Refresh and try again.'
-              )
+              ) {
                 setPerson(null);
+                setBatch(false);
+                selection.clear();
+              }
               throw error;
             } finally {
               await q.refresh();
@@ -220,16 +292,20 @@ export function MemberList({
             {t('Current identity')} · {t(clubLabel(person.identity))}
           </Body>
         )}
+        {batch && <Body>{selection.selected.map(name).join(' · ')}</Body>}
+        {batch && !eligibleActions.length && (
+          <Notice text={t('Choose members with compatible statuses.')} />
+        )}
         <Choices
-          items={options.map((k) => [k, t(clubLabel(k))])}
+          items={eligibleActions.map((k) => [k, t(clubLabel(k))])}
           value={action}
           onChange={(k) => {
             setAction(k);
             setValue(
               k === 'identity'
-                ? person!.identity
+                ? (person?.identity ?? '')
                 : k === 'position'
-                  ? (person!.position_id ?? '')
+                  ? (person?.position_id ?? '')
                   : '',
             );
           }}
@@ -247,7 +323,7 @@ export function MemberList({
         {action === 'position' &&
           (!positions.data ? (
             <FetchState retry={positions.refresh} error={positions.error} />
-          ) : person?.position_ids ? (
+          ) : batch || person?.position_ids ? (
             <>
               <Body>
                 {t(
@@ -292,7 +368,7 @@ export function MemberList({
                 ? 'Account access will be suspended immediately.'
                 : action === 'identity' &&
                     ['president', 'vice_president', 'teach'].includes(value)
-                  ? 'Full administrators manage members and do not receive student assignments.'
+                  ? 'Full administrators manage members.'
                   : clubLabel(action),
           )}
         </Body>

@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
   homeworkBackend,
+  retirementMigration,
   admin,
   alice,
   bob,
   secondAdmin,
 } from './homework-backend.mjs';
 test('homework lifecycle, privacy and concurrency contracts', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   await t.test(
     'keeps the legacy name and restricts bilingual names to the profile owner',

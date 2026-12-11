@@ -13,7 +13,7 @@ import { PollBoard } from '../src/features/club-tools/polls';
 import { TaskBoard } from '../src/features/club-tools/tasks';
 import { PrivacyBoard } from '../src/features/club-tools/privacy';
 import { ToolRefresh } from '../src/features/club-tools/controls';
-import { FetchState } from '../src/features/homework/controls';
+import { FetchState } from '../src/components/form-controls';
 import { useLanguage } from '../src/locales/provider';
 
 const titles: Record<ToolSection, string> = {

@@ -1,5 +1,19 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  'Multi-select students': '多选学生',
+  '{count} selected': '已选 {count} 人',
+  'Select visible': '全选当前列表',
+  'Clear selection': '清空选择',
+  'Exit multi-select': '退出多选',
+  Select: '选择',
+  Deselect: '取消选择',
+  'Manage selected members': '管理所选成员',
+  'Choose members with compatible statuses.': '请选择可执行同一操作的成员。',
+  'Approve selected': '批准所选申请',
+  'Decline selected': '拒绝所选申请',
+  'Correct selected records': '更正所选签到记录',
+  'Select visible unassigned students': '全选当前未分组学生',
+  'Select 1 to 100 students.': '请选择 1 至 100 名学生。',
   'Choose date and time': '选择日期和时间',
   'Provide a descriptive title so students can find the resource when they search.':
     '请输入能准确说明内容的标题，方便学生搜索并找到这份学习资料。',

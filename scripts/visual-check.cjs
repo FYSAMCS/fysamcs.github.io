@@ -11,7 +11,7 @@ const {
   clearFixtureSession,
   navigationBrowser,
 } = require('./navigation-browser.cjs');
-const { checkResource, checkHomework } = require('./ux-baseline-browser.cjs');
+const { checkResource } = require('./ux-baseline-browser.cjs');
 const { checkRollback } = require('./rollback-browser.cjs');
 let root = path.resolve(
   process.env.VISUAL_EXPORT_DIR || '/tmp/microhub-ui-web',
@@ -223,6 +223,7 @@ async function main() {
         let role = 'member';
         let approved = false;
         let largeRoster = null;
+        let reviewedBatch = null;
         let signups = 0;
         let saves = 0;
         await context.route(
@@ -423,6 +424,12 @@ async function main() {
                   title_zh: '秘书',
                 },
               ];
+            } else if (name === 'review_memberships') {
+              reviewedBatch = route.request().postDataJSON();
+              largeRoster = largeRoster.filter(
+                (row) => !reviewedBatch.p_ids.includes(row.id),
+              );
+              body = null;
             } else if (url.pathname.includes('rpc/review_membership')) {
               approved = true;
               body = null;
@@ -838,7 +845,6 @@ async function main() {
             ...(size.width >= 1024
               ? [
                   'Go to Home',
-                  'Go to Homework',
                   'Go to Learning',
                   'Go to Attendance',
                   'Go to My group',
@@ -881,9 +887,19 @@ async function main() {
             .getByRole('link', { name: 'Go to Learning', exact: true })
             .click();
           const rows = page
+            .getByTestId('screen-content')
+            .filter({
+              has: page.getByRole('heading', { name: 'Learning', exact: true }),
+            })
             .getByTestId('navigation-row')
             .filter({ visible: true });
-          await rows.filter({ hasText: 'My submissions' }).waitFor();
+          await rows.filter({ hasText: 'Resources' }).waitFor();
+          assert.equal(
+            await rows
+              .filter({ hasText: /Homework|My submissions|Markings/ })
+              .count(),
+            0,
+          );
           for (const row of await rows.all()) {
             const [icon, label, arrow] = await row.evaluate((element) =>
               Array.from(element.children, (child) => {
@@ -1078,54 +1094,56 @@ async function main() {
         }
         await snapshot('members');
         await click('Back');
-        await page
-          .getByRole('link', { name: 'Assignment workspace', exact: true })
-          .click();
-        if (legacyProfile) {
+        await page.getByText('Upcoming agenda', { exact: true }).waitFor();
+        assert.equal(
           await page
-            .getByRole('alert')
-            .filter({ hasText: 'Homework is not available yet.' })
-            .waitFor();
-        } else {
+            .getByRole('link', { name: 'Assignment workspace', exact: true })
+            .count(),
+          0,
+        );
+        assert.equal(
           await page
-            .getByText('You have no assignments to do.', { exact: true })
-            .waitFor();
+            .getByRole('button', { name: 'Notifications', exact: true })
+            .count(),
+          0,
+        );
+        if (pages) {
+          for (const route of [
+            'homework',
+            'submissions',
+            'assignment',
+            'assignment-editor',
+            'notifications',
+          ]) {
+            const url = origin + basePath + '/' + route + '/?id=legacy';
+            const response = await page.request.get(url);
+            assert.equal(response.status(), 200);
+            await page.goto('about:blank');
+            await page.goto(url, { waitUntil: 'commit' });
+            const destination = route === 'notifications' ? '/' : '/learning';
+            await page.waitForURL(
+              (url) =>
+                url.pathname.replace(/\/$/, '') ===
+                  (basePath + destination).replace(/\/$/, '') && !url.search,
+            );
+          }
+          await page.goto(origin + basePath + '/');
+          await page.getByText('Upcoming agenda', { exact: true }).waitFor();
         }
-        await snapshot('assignments');
-        await click('My submissions');
-        await page
-          .getByRole('heading', { name: 'My submissions', exact: true })
-          .waitFor();
-        await click('Back to assignments');
-        await click('Back to home');
         for (const [button, heading] of [
           ['Attendance', 'Open now'],
           ['Club announcements', 'No announcements on this page.'],
           ['Your club calendar', 'Club events'],
-          [
-            'Notifications',
-            legacyProfile
-              ? 'Homework is not available yet.'
-              : 'Homework reminders',
-          ],
         ]) {
-          if (button === 'Notifications') await click(button);
-          else
-            await page
-              .getByTestId('screen-content')
-              .getByRole('link', { name: button, exact: true })
-              .click();
-          if (legacyProfile && button === 'Notifications')
-            await page
-              .getByRole('alert')
-              .filter({ hasText: heading })
-              .waitFor();
-          else
-            await page
-              .getByText(heading, { exact: true })
-              .filter({ visible: true })
-              .first()
-              .waitFor();
+          await page
+            .getByTestId('screen-content')
+            .getByRole('link', { name: button, exact: true })
+            .click();
+          await page
+            .getByText(heading, { exact: true })
+            .filter({ visible: true })
+            .first()
+            .waitFor();
           await snapshot(button.toLowerCase().replaceAll(' ', '-'));
           const title =
             {
@@ -1266,14 +1284,6 @@ async function main() {
             scheme,
             ...detail,
           });
-          if (measure)
-            evidence.homework = await checkHomework({
-              page,
-              click,
-              snapshot,
-              controls,
-              fixture,
-            });
         } else {
           await page
             .getByText('Room for your next big idea', { exact: true })
@@ -1366,6 +1376,33 @@ async function main() {
         await click('Approve membership');
         await page.getByText('All caught up', { exact: true }).waitFor();
         assert(approved);
+        if (size.name === 'desktop' && scheme === 'dark') {
+          largeRoster = Array.from({ length: 21 }, (_, i) => ({
+            id: 'batch-' + i,
+            created_at: '2026-11-29T00:00:00Z',
+            profiles: {
+              display_name: 'Batch applicant ' + (i + 1),
+              class_name: 'A',
+            },
+          }));
+          await click('Refresh applications');
+          await page.getByText('Batch applicant 1', { exact: true }).waitFor();
+          await click('Multi-select students');
+          await click('Select · Batch applicant 1');
+          await click('Next');
+          await click('Select · Batch applicant 21');
+          await page.getByText('2 selected', { exact: true }).waitFor();
+          await click('Approve selected');
+          await click('Confirm');
+          await page
+            .getByRole('button', { name: 'Multi-select students', exact: true })
+            .waitFor();
+          assert.deepEqual(reviewedBatch, {
+            p_ids: ['batch-0', 'batch-20'],
+            p_approve: true,
+          });
+          largeRoster = null;
+        }
         if (size.name === 'desktop' && scheme === 'light') {
           for (const total of [100, 1000]) {
             const name = (i) => 'Applicant ' + i + ' of ' + total;
@@ -1412,13 +1449,6 @@ async function main() {
           role = 'member';
           await navigation.continuation();
           evidence.navigation.continuation = true;
-          role = 'admin';
-          await navigation.editor();
-          evidence.navigation.editorResize = true;
-          controls.teacher = true;
-          evidence.navigation.authorAndGrader =
-            await navigation.authorAndGrader(fixture);
-          controls.teacher = false;
           controls.community = true;
           role = 'member';
           evidence.navigation.community = await navigation.community(

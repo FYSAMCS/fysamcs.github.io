@@ -27,8 +27,8 @@ import {
   Notice,
   Badge,
 } from '../src/components/ui';
-import { useHomework } from '../src/features/homework/api';
-import { Paging, FetchState } from '../src/features/homework/controls';
+import { useClassGroups } from '../src/features/class-scope';
+import { Paging, FetchState } from '../src/components/form-controls';
 
 const classic = process.env.EXPO_PUBLIC_COMMUNITY_CONTENT_V2 === '1';
 
@@ -41,7 +41,7 @@ function Calendar({ teach }: { teach: boolean }) {
   const [day, setDay] = useState(params.day ?? '');
   const setPage = (value: number) => update({ page: String(value) });
   const events = useEvents(scope, day, page),
-    groups = useHomework('hw_scopes');
+    groups = useClassGroups(teach);
   return (
     <>
       <Card>

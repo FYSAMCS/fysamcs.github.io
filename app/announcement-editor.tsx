@@ -20,7 +20,7 @@ import {
 } from '../src/features/announcements';
 import { useBusy } from '../src/features/busy';
 
-import { Choices, FetchState } from '../src/features/homework/controls';
+import { Choices, FetchState } from '../src/components/form-controls';
 import { errorMessage } from '../src/lib/validation';
 import { useLanguage } from '../src/locales/provider';
 

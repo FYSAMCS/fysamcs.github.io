@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Body, Button, Card, Field, Heading } from '../../../components/ui';
 import { useLanguage } from '../../../locales/provider';
-import { FetchState, Paging } from '../../homework/controls';
+import { FetchState, Paging } from '../../../components/form-controls';
 import { useSearch } from '../../query/use-search';
 
 import { clubLabel, usePanel, type Audit } from './data';

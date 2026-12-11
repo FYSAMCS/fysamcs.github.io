@@ -11,8 +11,9 @@ import {
 import { ConfirmDialog } from '../../components/confirm-dialog';
 import { useLanguage } from '../../locales/provider';
 import { useFocusedQuery } from '../focused-query';
-import { dateInput, parseDate, useHomeworkAction } from '../homework/api';
-import { Choices, FetchState, Paging } from '../homework/controls';
+import { dateInput, parseDate } from '../../lib/malaysia-time';
+import { useFormAction } from '../form-action';
+import { Choices, FetchState, Paging } from '../../components/form-controls';
 import {
   toolRpc,
   useCreateRequest,
@@ -36,7 +37,7 @@ function PollEditor({
   const [deadline, setDeadline] = useState(() =>
     dateInput(new Date(Date.now() + 86400000).toISOString()),
   );
-  const action = useHomeworkAction();
+  const action = useFormAction();
   const create = useCreateRequest();
   return (
     <Card>
@@ -147,7 +148,7 @@ function PollCard({
   refresh: () => Promise<void>;
 }) {
   const { t, dueLabel } = useLanguage();
-  const action = useHomeworkAction();
+  const action = useFormAction();
   const [choice, setChoice] = useState('');
   const [answer, setAnswer] = useState('');
   const [showResults, setShowResults] = useState(false);

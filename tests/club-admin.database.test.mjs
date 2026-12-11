@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
   homeworkBackend,
+  retirementMigration,
   admin,
   alice,
   bob,
   secondAdmin,
 } from './homework-backend.mjs';
 test('club offices, handover, invitations and management boundaries', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const call = async (user, sql, params = []) =>
     (await as(user, 'select ' + sql + ' as v', params))[0].v;

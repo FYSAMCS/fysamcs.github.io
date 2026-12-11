@@ -1,4 +1,5 @@
-import { AssignmentListScreen } from '../src/features/homework/list';
-export default function Submissions() {
-  return <AssignmentListScreen submissions />;
+import { Redirect } from 'expo-router';
+
+export default function RetiredHomeworkLink() {
+  return <Redirect href="/learning" />;
 }

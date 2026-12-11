@@ -3,7 +3,7 @@ import { Card, NavigationRow } from '../../components/ui';
 import { useLanguage } from '../../locales/provider';
 import { routeHref } from '../../navigation/routes';
 import { useUpdateListParams } from '../../navigation/history';
-import { Choices } from '../homework/controls';
+import { Choices } from '../../components/form-controls';
 import { clubSection, clubSections, type ClubSection } from './sections';
 import { clubLabel } from './admin/data';
 import { Overview } from './admin/overview';

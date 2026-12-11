@@ -22,8 +22,6 @@ test('each static route has a unique path, a registered fallback and trailing-sl
 });
 
 test.each([
-  ['assignment', { id, mode: 'receipt' }],
-  ['assignment-editor', { copy: id, scope: 'big' }],
   ['attendance-session', { id }],
   ['attendance-new', { id }],
   ['event-editor', { id, mode: '2026-12-03' }],
@@ -32,10 +30,8 @@ test.each([
   ['club-admin', { section: 'invites', filter: 'available' }],
   ['groups', { view: 'manage', scope: id }],
   ['club-tools', { section: 'privacy' }],
-  ['homework', { scope: id, view: 'mine', page: '1', filter: 'todo' }],
   ['members', {}],
   ['settings', {}],
-  ['notifications', { view: 'preferences' }],
   ['administration', { page: '1' }],
   ['calendar', {}],
 ])(
@@ -62,7 +58,7 @@ test('continuations accept only registered internal paths and never forward priv
   }
   expect(signinDestination({ next: '/settings/' }).pathname).toBe('/settings');
   expect(
-    safeParams('homework', {
+    safeParams('events', {
       scope: id,
       page: '-1',
       search: 'student name',
@@ -70,9 +66,12 @@ test('continuations accept only registered internal paths and never forward priv
       code: '123456',
     }),
   ).toEqual({ scope: id });
-  expect(signinDestination({ next: 'assignment', id: [id, id] }).pathname).toBe(
-    '/homework',
-  );
+  expect(
+    signinDestination({ next: 'assignment', id, mode: 'receipt' }),
+  ).toEqual({
+    pathname: '/learning',
+    params: {},
+  });
   expect(
     signinDestination({ next: 'event-editor', mode: '2026-02-30', id }).params,
   ).toEqual({ id });

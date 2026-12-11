@@ -14,7 +14,7 @@ import {
 import { Access } from '../src/features/access';
 import { useBusy } from '../src/features/busy';
 import { useFormExit } from '../src/features/form-exit';
-import { Choices, FetchState } from '../src/features/homework/controls';
+import { Choices, FetchState } from '../src/components/form-controls';
 import {
   pickResourceFile,
   resourceId,

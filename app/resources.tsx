@@ -30,7 +30,7 @@ import {
 import { ConfirmDialog } from '../src/components/confirm-dialog';
 import { Access } from '../src/features/access';
 import { useBusy } from '../src/features/busy';
-import { FetchState, Paging } from '../src/features/homework/controls';
+import { FetchState, Paging } from '../src/components/form-controls';
 import {
   openResource,
   readResourceFile,

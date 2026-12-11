@@ -4,7 +4,7 @@ import { routes, type RouteId } from '../navigation/routes';
 export const workNavigation = (
   [
     'home',
-    'homework',
+    'learning',
     'attendance',
     'groups',
     'more',

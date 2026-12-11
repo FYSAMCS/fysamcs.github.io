@@ -13,19 +13,13 @@ import { routeHref } from '../../navigation/routes';
 import { useLanguage } from '../../locales/provider';
 import { client } from '../../lib/supabase';
 import type { Identity } from '../identity';
-import { ClassScope, useEvents } from '../class-scope';
+import { ClassScope, useClassGroups, useEvents } from '../class-scope';
 import { useAnnouncements } from '../announcements';
 import { attendance, useAttendanceRead } from '../attendance/api';
 import { useToolBoard } from '../club-tools/api';
-import { useAssignmentList, useHomework } from '../homework/api';
-import { FetchState } from '../homework/controls';
+import { FetchState } from '../../components/form-controls';
 import { useFocusedQuery } from '../focused-query';
-import {
-  homeworkAction,
-  taskAction,
-  orderActions,
-  type HomeAction,
-} from './actions';
+import { taskAction, orderActions, type HomeAction } from './actions';
 
 const maxPreview = 4;
 
@@ -73,42 +67,6 @@ function Queue({
       ) : null}
       {children}
     </Card>
-  );
-}
-
-function useAssignments(scope: string, staff: boolean, filter: string) {
-  return useAssignmentList({
-    p_scope: scope,
-    p_staff: staff,
-    p_filter: filter,
-    p_search: '',
-    p_page: 0,
-  });
-}
-
-function Teaching({ scope }: { scope: string }) {
-  const staff = useAssignments(scope, true, 'all');
-  const { t } = useLanguage();
-  const rows = staff.data?.map((row) => homeworkAction(row, 'staff'));
-  const ordered = rows && [
-    ...orderActions(rows.filter((row) => row.href.params.mode === 'queue')),
-    ...orderActions(rows.filter((row) => row.href.params.mode !== 'queue')),
-  ];
-  return (
-    <Queue
-      title="Teaching work"
-      rows={ordered}
-      error={staff.error}
-      retry={staff.refresh}
-      updating={staff.updating}
-      empty="No teaching assignments in this scope."
-    >
-      <NavigationRow
-        title={t('Manage assignments')}
-        icon="homework"
-        href={routeHref('homework', { scope, view: 'staff' })}
-      />
-    </Queue>
   );
 }
 
@@ -220,50 +178,14 @@ function ClubActions() {
 export function Today({ identity }: { identity: Identity }) {
   const { t, dueLabel } = useLanguage();
   const [scope, setScope] = useState('all');
-  const groups = useHomework('hw_scopes');
-  const todo = useAssignments(scope, false, 'todo');
-  const returned = useAssignments(scope, false, 'returned');
+  const groups = useClassGroups(identity.role === 'super_admin');
   const announcements = useAnnouncements(0, true, scope);
   const events = useEvents(scope);
   const upcoming = events.data?.filter((event) => !event.cancelled).slice(0, 3);
-  const canTeach = identity.role !== 'member' || !!groups.data?.length;
   return (
     <>
-      <ClassScope
-        value={scope}
-        change={setScope}
-        groups={identity.role === 'super_admin' ? groups.data : []}
-      />
-      <Queue
-        title="My actions"
-        rows={
-          todo.data &&
-          orderActions(todo.data.map((row) => homeworkAction(row, 'todo')))
-        }
-        error={todo.error}
-        retry={todo.refresh}
-        updating={todo.updating}
-        empty="No assignments to work on in this scope."
-      >
-        <NavigationRow
-          icon="homework"
-          title={t('Assignment workspace')}
-          href={routeHref('homework', { scope, view: 'mine' })}
-        />
-      </Queue>
-      {canTeach && <Teaching scope={scope} />}
+      <ClassScope value={scope} change={setScope} groups={groups.data} />
       {identity.role !== 'member' && <Reviews />}
-      {identity.role === 'member' && groups.error && (
-        <FetchState error={groups.error} retry={groups.refresh} />
-      )}
-      <Queue
-        title="Returned feedback"
-        rows={returned.data?.map((row) => homeworkAction(row, 'returned'))}
-        error={returned.error}
-        retry={returned.refresh}
-        updating={returned.updating}
-        empty="No returned feedback in this scope."
-      />
       <ClubActions />
       <Card>
         <Heading>{t('Announcements')}</Heading>

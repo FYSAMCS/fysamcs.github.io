@@ -4,13 +4,16 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import {
   homeworkBackend,
+  retirementMigration,
   admin,
   alice,
   bob,
   secondAdmin,
 } from './homework-backend.mjs';
 test('group homework uses scoped duties, immutable history and a private self-review boundary', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const outsider = randomUUID(),
     gid = randomUUID(),
@@ -98,7 +101,9 @@ test('group homework uses scoped duties, immutable history and a private self-re
   );
 });
 test('deadline changes, excusal and lifecycle preserve submission receipts', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const id = randomUUID();
   const q = async (user, exp, args = []) =>
@@ -146,7 +151,9 @@ test('deadline changes, excusal and lifecycle preserve submission receipts', asy
   assert.equal(d.assignment.lifecycle, 'archived');
 });
 test('file-only receipt binds verified files, closes pending uploads and protects peer files', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const id = randomUUID(),
     f = randomUUID(),
@@ -198,7 +205,9 @@ test('file-only receipt binds verified files, closes pending uploads and protect
   await assert.rejects(q(alice, 'hw_file_remove($1)', [f]), /immutable/);
 });
 test('scheduled publication, scoped discussion, reminders, CSV rows and retried bulk returns', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const id = randomUUID();
   const q = async (user, x, args = []) =>
@@ -296,7 +305,9 @@ test('scheduled publication, scoped discussion, reminders, CSV rows and retried 
   assert.deepEqual(await as(secondAdmin, 'select * from hw_tools()'), []);
 });
 test('team draft collisions, one shared hand-in, individual review and transfer history', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const group = randomUUID(),
     task = randomUUID(),
@@ -379,7 +390,9 @@ test('team draft collisions, one shared hand-in, individual review and transfer 
 });
 
 test('club and group recipient counts exclude staff, retain leaders and preserve earlier receipts', async (t) => {
-  const { db, as } = await homeworkBackend();
+  const { db, as } = await homeworkBackend({
+    beforeMigration: retirementMigration,
+  });
   t.after(() => db.close());
   const group = randomUUID(),
     club = randomUUID(),

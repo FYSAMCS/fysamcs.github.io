@@ -199,19 +199,6 @@ test('class calendar and class feeds enforce live membership, revisions and Mala
   assert.deepEqual(await posts('big'), ['Big']);
   assert.deepEqual(await posts('mine'), ['Mine']);
   assert.deepEqual(await posts(other), []);
-  assert.deepEqual(
-    (
-      await as(
-        alice,
-        "select class_homework_list(false,'todo','',0,'mine') items",
-      )
-    )[0].items,
-    [],
-  );
-  assert.equal(
-    (await as(alice, "select class_homework_summary('mine') s"))[0].s.todo,
-    0,
-  );
   await db.query('delete from group_students where user_id=$1', [alice]);
   assert.deepEqual(await list(alice, 'mine'), []);
   assert.deepEqual(await posts('mine'), []);

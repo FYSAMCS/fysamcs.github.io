@@ -56,6 +56,7 @@ type Responses = {
   attendance_open: string | null;
   attendance_control: string | null;
   attendance_correct: null;
+  attendance_correct_students: null;
 };
 export async function attendance<K extends keyof Responses>(
   name: K,

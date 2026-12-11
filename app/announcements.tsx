@@ -24,7 +24,7 @@ import {
   type Announcement,
 } from '../src/features/announcements';
 
-import { FetchState, Paging } from '../src/features/homework/controls';
+import { FetchState, Paging } from '../src/components/form-controls';
 
 import { useLanguage } from '../src/locales/provider';
 

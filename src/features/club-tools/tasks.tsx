@@ -1,3 +1,8 @@
+import {
+  StudentChoice,
+  StudentSelectionBar,
+  useStudentSelection,
+} from '../../components/student-selection';
 import { useCallback, useState } from 'react';
 import {
   Badge,
@@ -11,8 +16,9 @@ import {
 import { ConfirmDialog } from '../../components/confirm-dialog';
 import { useLanguage } from '../../locales/provider';
 import { useFocusedQuery } from '../focused-query';
-import { dateInput, parseDate, useHomeworkAction } from '../homework/api';
-import { Choices, FetchState, Paging } from '../homework/controls';
+import { dateInput, parseDate } from '../../lib/malaysia-time';
+import { useFormAction } from '../form-action';
+import { Choices, FetchState, Paging } from '../../components/form-controls';
 import {
   toolRpc,
   useCreateRequest,
@@ -33,12 +39,13 @@ function TaskEditor({
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
   const [person, setPerson] = useState('');
+  const selection = useStudentSelection((row: Assignee) => row.id);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [deadline, setDeadline] = useState(() =>
     dateInput(new Date(Date.now() + 86400000).toISOString()),
   );
-  const action = useHomeworkAction();
+  const action = useFormAction();
   const create = useCreateRequest();
   const lookup = useCallback(
     () => toolRpc<Assignee[]>('v2_assignees', { p_search: search }),
@@ -66,19 +73,38 @@ function TaskEditor({
         disabled={action.busy}
         onPress={find}
       />
+      <StudentSelectionBar
+        selection={selection}
+        visible={candidates.data ?? []}
+        busy={action.busy}
+      />
       {candidates.data ? (
         candidates.data.length ? (
-          <Choices
-            items={candidates.data.map((member) => [
-              member.id,
-              [member.display_name || t('Member'), member.student_id]
-                .filter(Boolean)
-                .join(' · '),
-            ])}
-            value={person}
-            onChange={setPerson}
-            disabled={action.busy}
-          />
+          selection.enabled ? (
+            candidates.data.map((member) => (
+              <StudentChoice
+                key={member.id}
+                name={[member.display_name || t('Member'), member.student_id]
+                  .filter(Boolean)
+                  .join(' · ')}
+                checked={selection.has(member)}
+                disabled={action.busy}
+                onPress={() => selection.toggle(member)}
+              />
+            ))
+          ) : (
+            <Choices
+              items={candidates.data.map((member) => [
+                member.id,
+                [member.display_name || t('Member'), member.student_id]
+                  .filter(Boolean)
+                  .join(' · '),
+              ])}
+              value={person}
+              onChange={setPerson}
+              disabled={action.busy}
+            />
+          )
         ) : (
           <Body>{t('No matching members.')}</Body>
         )
@@ -87,6 +113,13 @@ function TaskEditor({
           error={candidates.error && t(candidates.error)}
           retry={candidates.refresh}
         />
+      )}
+      {selection.enabled && (
+        <Body>
+          {selection.selected
+            .map((row) => row.display_name || row.student_id)
+            .join(' · ')}
+        </Body>
       )}
       <Field
         label={t('Title')}
@@ -107,16 +140,28 @@ function TaskEditor({
       <ActionMessage action={action} />
       <Button
         title={t('Assign task')}
-        disabled={!person || !title.trim()}
+        disabled={
+          !(selection.enabled ? selection.selected.length : person) ||
+          !title.trim()
+        }
         busy={action.busy}
         onPress={() =>
           action.run(async () => {
-            await create('v2_assign', {
-              p_assignee: person,
-              p_title: title.trim(),
-              p_description: description.trim(),
-              p_due: parseDate(deadline),
-            });
+            await create(
+              selection.enabled ? 'v2_assign_students' : 'v2_assign',
+              {
+                ...(selection.enabled
+                  ? {
+                      p_assignees: selection.selected
+                        .map((row) => row.id)
+                        .sort(),
+                    }
+                  : { p_assignee: person }),
+                p_title: title.trim(),
+                p_description: description.trim(),
+                p_due: parseDate(deadline),
+              },
+            );
             await done();
           })
         }
@@ -139,7 +184,7 @@ function TaskCard({
   refresh: () => Promise<void>;
 }) {
   const { t, dueLabel } = useLanguage();
-  const action = useHomeworkAction();
+  const action = useFormAction();
   const [confirm, setConfirm] = useState(false);
   const due = Date.parse(task.due_at);
   const status = task.cancelled

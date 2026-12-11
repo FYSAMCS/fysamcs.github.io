@@ -2,7 +2,7 @@
 
 A private web, Android and iOS application for **one school club**, built with Expo, React Native, TypeScript, Expo Router and Supabase. Designed for development from an iPad through GitHub Codespaces.
 
-**Homework.** Teachers and student leaders can publish group assignments, accept individual or shared hand-ins, mark specific versions and return private feedback. The web and Expo clients share drafts, receipts, attachments, deadlines, discussions and grades. See [homework acceptance and deployment](docs/HOMEWORK_ACCEPTANCE.md) for tested flows and hosted setup.
+**Learning.** Members can browse learning resources. Homework and Markings have been retired from the app. Existing homework records are preserved in the database for administrators.
 
 ## Start
 

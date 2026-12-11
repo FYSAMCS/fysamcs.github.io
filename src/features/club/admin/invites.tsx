@@ -4,8 +4,13 @@ import { ConfirmDialog } from '../../../components/confirm-dialog';
 import { Body, Button, Card, Heading } from '../../../components/ui';
 import { useLanguage } from '../../../locales/provider';
 import { useTheme } from '../../../theme/provider';
-import { useHomeworkAction } from '../../homework/api';
-import { Choices, FetchState, Messages, Paging } from '../../homework/controls';
+import { useFormAction } from '../../form-action';
+import {
+  Choices,
+  FetchState,
+  Messages,
+  Paging,
+} from '../../../components/form-controls';
 import { matchingFeedPage } from '../../community-pages';
 import { useFocusedQuery } from '../../focused-query';
 
@@ -44,7 +49,7 @@ export function Invites({
       [filter, page],
     ),
   );
-  const act = useHomeworkAction();
+  const act = useFormAction();
   return (
     <>
       {!legacy && (

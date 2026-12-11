@@ -1,6 +1,6 @@
 import { Button, Card } from '../../../components/ui';
 import { useLanguage } from '../../../locales/provider';
-import { FetchState } from '../../homework/controls';
+import { FetchState } from '../../../components/form-controls';
 
 import { clubLabel, usePanel } from './data';
 export function Overview({ open }: { open: (key: string) => void }) {
