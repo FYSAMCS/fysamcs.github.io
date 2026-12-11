@@ -993,8 +993,7 @@ async function main() {
         if (checkFounder) {
           const directory = page.getByTestId('screen-content').filter({
             has: page.getByRole('heading', {
-              name: 'Member directory',
-              exact: true,
+              name: /^(Member directory|成员名册)$/,
             }),
           });
           const founder = directory.getByTestId('founder-position');
