@@ -807,6 +807,13 @@ async function main() {
         await page
           .getByRole('button', { name: 'Meet the members', exact: true })
           .waitFor();
+        if (!legacyProfile && ['desktop', 'full-hd'].includes(size.name)) {
+          await page
+            .getByTestId('screen-content')
+            .getByTestId('founder-position')
+            .first()
+            .waitFor();
+        }
         await snapshot('home');
         assert.equal(
           await page
@@ -971,33 +978,61 @@ async function main() {
         await click('Save profile');
         await page.getByText('Profile saved.', { exact: true }).waitFor();
         assert.equal(saves, 1);
+        if (!legacyProfile && ['desktop', 'full-hd'].includes(size.name)) {
+          const profileScreen = page.getByTestId('screen-content').filter({
+            has: page.getByRole('heading', { name: 'Alex Tan', exact: true }),
+          });
+          await profileScreen.getByTestId('founder-position').waitFor();
+        }
         await snapshot('profile');
         await click('Back to home');
         const checkFounder =
           !legacyProfile && ['desktop', 'full-hd'].includes(size.name);
-        const waitForFounderGlitch = () =>
-          page.waitForFunction(
-            () => {
-              const slice = document.querySelector(
-                '.founder-badge__slice--top',
-              );
-              if (!slice) return false;
-              const style = getComputedStyle(slice);
-              return (
-                style.transform !== 'none' &&
-                Math.abs(new DOMMatrix(style.transform).m41) >= 2 &&
-                Number(style.opacity) > 0
-              );
-            },
-            undefined,
-            { timeout: 6000 },
-          );
-        const founderMoved = checkFounder ? waitForFounderGlitch() : null;
         await click('Meet the members');
         await page.getByText('Alex Tan', { exact: true }).waitFor();
-        if (founderMoved) {
-          await founderMoved;
-          const founder = page.getByTestId('founder-position');
+        if (checkFounder) {
+          const directory = page.getByTestId('screen-content').filter({
+            has: page.getByRole('heading', {
+              name: 'Member directory',
+              exact: true,
+            }),
+          });
+          const founder = directory.getByTestId('founder-position');
+          await founder.waitFor();
+          const slice = await founder
+            .locator('.founder-badge__slice--top')
+            .elementHandle();
+          const waitForFounderGlitch = (after) =>
+            page
+              .waitForFunction(
+                ({ element, after }) => {
+                  const animation = element.getAnimations()[0];
+                  const iteration =
+                    animation?.effect?.getComputedTiming().currentIteration;
+                  const style = getComputedStyle(element);
+                  if (
+                    iteration == null ||
+                    iteration <= after ||
+                    Number(style.opacity) === 0
+                  )
+                    return false;
+                  return {
+                    iteration,
+                    offset: new DOMMatrix(style.transform).m41,
+                  };
+                },
+                { element: slice, after },
+                { timeout: 6800 },
+              )
+              .then((result) => result.jsonValue());
+          assert.equal(
+            await slice.evaluate(
+              (el) => getComputedStyle(el).animationDuration,
+            ),
+            '3s',
+          );
+          const first = await waitForFounderGlitch(-1);
+          assert.ok(Math.abs(first.offset) >= 2);
           const label = founder.locator('.founder-badge__label');
           assert.equal(await label.textContent(), 'Founder');
           await page.getByText('Secretary', { exact: true }).waitFor();
@@ -1012,14 +1047,12 @@ async function main() {
           assert.match(appearance.background, /repeating-linear-gradient/);
           assert.ok(appearance.height >= 24 && appearance.height <= 26);
           await page.waitForFunction(
-            () =>
-              getComputedStyle(
-                document.querySelector('.founder-badge__slice--top'),
-              ).opacity === '0',
+            (el) => getComputedStyle(el).opacity === '0',
+            slice,
           );
-          const replay = waitForFounderGlitch();
-          await founder.hover();
-          await replay;
+          const next = await waitForFounderGlitch(first.iteration);
+          assert.equal(next.iteration, first.iteration + 1);
+          assert.ok(Math.abs(next.offset) >= 2);
 
           await page.emulateMedia({ reducedMotion: 'reduce' });
           await founder

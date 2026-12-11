@@ -17,10 +17,8 @@ const founderTitles = new Set([
 
 export function PositionLabels({
   positions,
-  animateFounder = false,
 }: {
   positions: LabeledPosition[];
-  animateFounder?: boolean;
 }) {
   const { language } = useLanguage();
   if (!positions.length) return null;
@@ -33,7 +31,7 @@ export function PositionLabels({
         const founder = [position.title, position.title_zh].some((title) =>
           founderTitles.has(title?.trim().toLowerCase() ?? ''),
         );
-        return animateFounder && founder ? (
+        return founder ? (
           <FounderBadge key={key} label={label} />
         ) : (
           <Badge key={key} label={label} />
