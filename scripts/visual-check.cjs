@@ -1134,39 +1134,48 @@ async function main() {
           await page.goto(origin + basePath + '/');
           await page.getByText('Upcoming agenda', { exact: true }).waitFor();
         }
-        for (const [button, heading] of [
-          ['Attendance', 'Open now'],
-          ['Club announcements', 'No announcements on this page.'],
-          ['Your club calendar', 'Club events'],
+        const screenWithHeading = (title) =>
+          page.getByTestId('screen-content').filter({
+            has: page.getByRole('heading', { name: title, exact: true }),
+          });
+        const waitForPath = (pathname) =>
+          page.waitForURL(
+            (url) => url.pathname.replace(/\/$/, '') === basePath + pathname,
+          );
+        const homeScreen = screenWithHeading('Welcome back, Alex Tan!');
+        for (const [button, pathname, title, content] of [
+          ['Attendance', '/attendance', 'Attendance', 'Open now'],
+          [
+            'Club announcements',
+            '/announcements',
+            'Announcements',
+            'No announcements on this page.',
+          ],
+          ['Your club calendar', '/events', 'Club events'],
         ]) {
-          await page
-            .getByTestId('screen-content')
+          await homeScreen
             .getByRole('link', { name: button, exact: true })
             .click();
-          await page
-            .getByText(heading, { exact: true })
-            .filter({ visible: true })
-            .first()
-            .waitFor();
+          await waitForPath(pathname);
+          const destination = screenWithHeading(title);
+          await destination.waitFor({ state: 'visible' });
+          if (content) {
+            await destination
+              .getByText(content, { exact: true })
+              .filter({ visible: true })
+              .first()
+              .waitFor();
+          }
           await snapshot(button.toLowerCase().replaceAll(' ', '-'));
-          const title =
-            {
-              'Club announcements': 'Announcements',
-              'Your club calendar': 'Club events',
-            }[button] ?? button;
-          await page
-            .getByTestId('screen-content')
-            .filter({
-              has: page.getByRole('heading', { name: title, exact: true }),
-            })
+          await destination
             .getByRole('button', {
-              name:
-                title === 'Announcements' || title === 'Club events'
-                  ? 'Back'
-                  : 'Back to home',
+              name: pathname === '/attendance' ? 'Back to home' : 'Back',
               exact: true,
             })
             .click();
+          await waitForPath('');
+          await homeScreen.waitFor({ state: 'visible' });
+          await settle();
         }
         const openTools = async () => {
           await click('Account menu');

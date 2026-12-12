@@ -1,5 +1,9 @@
 # Development progress
 
+## Browser baseline navigation synchronization · 2026-12-12
+
+The Quality job on the deployment branch timed out waiting for the announcement list after returning from Attendance. The browser suite now waits for the expected route and scopes checks to the destination before waiting for its content. It waits for Home and the screen transition before clicking the next shortcut. Chromium phone dark mode passed with both the root and /MicroHub exports. No application or database changes.
+
 ## Desktop design repairs · release verification
 
 Based on production 531adaa. The release includes direct Learning access to resources, aligned application review actions, task-based navigation, consistent back controls, calendar date validation and a keyboard-accessible desktop appearance selector. All 171 automated tests, type checking, lint, formatting and the Pages export passed. Chromium passed 17 desktop dark-mode screen checks using isolated fixtures, including cross-page membership approval. No database migration.
