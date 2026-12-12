@@ -1,4 +1,4 @@
-/* Compare static exports in Chromium. Usage: node scripts/performance-browser.cjs BASELINE CANDIDATE */
+/* Compare static exports in Chromium. Usage: node scripts/performance-browser.cjs BASELINE CANDIDATE [sign-in|register|recover] */
 const { chromium } = require('playwright');
 const { createServer } = require('node:http');
 const { readFile, readdir } = require('node:fs/promises');
@@ -8,6 +8,7 @@ const { gzipSync } = require('node:zlib');
 const base = process.env.VISUAL_PAGES_BASE_PATH ?? '/MicroHub';
 const types = {
   '.html': 'text/html',
+  '.css': 'text/css',
   '.js': 'text/javascript',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
@@ -55,7 +56,7 @@ async function serve(directory) {
   return { server, origin: 'http://127.0.0.1:' + server.address().port };
 }
 
-async function measure(browser, site) {
+async function measure(browser, site, route) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',
@@ -99,18 +100,19 @@ async function measure(browser, site) {
       uploadThroughput: 93750,
     });
     const run = async () => {
-      const response = await page.goto(site.origin + base + '/sign-in/', {
+      const response = await page.goto(site.origin + base + '/' + route + '/', {
         waitUntil: 'domcontentloaded',
       });
       await page.getByLabel('School email', { exact: true }).waitFor();
       const prerendered = (await response.text()).includes(
         'aria-label="School email"',
       );
-      if (prerendered)
+      if (route === 'sign-in' && prerendered)
         await page.waitForFunction(
           () =>
             performance.getEntriesByName('microhub:sign-in-ready').length > 0,
         );
+      await page.waitForLoadState('load');
       const usable = await page.evaluate(
         () =>
           performance.getEntriesByName('microhub:sign-in-ready')[0]
@@ -124,6 +126,7 @@ async function measure(browser, site) {
             requestAnimationFrame(() => requestAnimationFrame(resolve));
           }),
       );
+      await page.waitForTimeout(350);
       return page.evaluate((ready) => {
         const events = performance.getEntriesByType('resource');
         const js = events.filter((resource) =>
@@ -131,11 +134,21 @@ async function measure(browser, site) {
         );
         return {
           ...window.lab,
+          fcp: performance.getEntriesByName('first-contentful-paint')[0]
+            ?.startTime,
           usable: Math.round(ready),
           ttfb: Math.round(
             performance.getEntriesByType('navigation')[0].responseStart,
           ),
           requests: events.length,
+          styles: events
+            .filter((entry) => new URL(entry.name).pathname.endsWith('.css'))
+            .map((entry) => ({
+              file: new URL(entry.name).pathname.split('/').at(-1),
+              start: Math.round(entry.startTime),
+              end: Math.round(entry.responseEnd),
+              transferred: entry.transferSize,
+            })),
           jsRaw: js.reduce((sum, entry) => sum + entry.decodedBodySize, 0),
           jsTransfer: js.reduce((sum, entry) => sum + entry.transferSize, 0),
           heap: performance.memory?.usedJSHeapSize,
@@ -187,7 +200,9 @@ async function reflow(browser, site) {
 }
 
 async function main() {
-  const [baseline, candidate] = process.argv.slice(2);
+  const [baseline, candidate, route = 'sign-in'] = process.argv.slice(2);
+  if (!['sign-in', 'register', 'recover'].includes(route))
+    throw new Error('Expected an account route.');
   if (!baseline || !candidate)
     throw new Error('Provide baseline and candidate export directories.');
   const browser = await chromium.launch({
@@ -200,11 +215,12 @@ async function main() {
     const samples = [[], []];
     for (let run = 0; run < 5; run++)
       for (const index of run % 2 ? [1, 0] : [0, 1])
-        samples[index].push(await measure(browser, sites[index]));
-    const layout = await reflow(browser, sites[1]);
+        samples[index].push(await measure(browser, sites[index], route));
+    const layout = route === 'sign-in' ? await reflow(browser, sites[1]) : [];
     console.log(
       JSON.stringify(
         {
+          route,
           chromium: browser.version(),
           baseline: samples[0],
           candidate: samples[1],

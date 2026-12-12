@@ -194,6 +194,12 @@ async function main() {
           search: null,
         };
         let expectedResourceError = false;
+        let expectedBoardError = false;
+        const exerciseHome = async (withGroup = false) => {
+          expectedBoardError = true;
+          await require('./home-browser.cjs').checkHome(page, withGroup);
+          assert.equal(expectedBoardError, false);
+        };
         let expectedFavoriteError = false;
         page.on('pageerror', (e) => {
           errors.push(e.message);
@@ -225,6 +231,14 @@ async function main() {
             msg.text().includes('status of 404')
           )
             return;
+          if (
+            expectedBoardError &&
+            msg.location().url.endsWith('/rpc/v2_board') &&
+            msg.text().includes('status of 503')
+          ) {
+            expectedBoardError = false;
+            return;
+          }
           if (
             expectedResourceError &&
             msg
@@ -903,7 +917,7 @@ async function main() {
           fixture &&
           !process.env.VISUAL_ROLLBACK
         )
-          await require('./home-browser.cjs').checkHome(page);
+          await exerciseHome();
         assert.equal(
           await page
             .getByRole('button', { name: 'Credits', exact: true })
@@ -1693,6 +1707,10 @@ async function main() {
         if (fixture && size.name === 'desktop' && scheme === 'dark') {
           controls.attendanceRecovery = true;
           role = 'super_admin';
+          controls.administration = true;
+          await page.goto(origin + basePath + '/');
+          await exerciseHome(true);
+          controls.administration = false;
           await page.goto(origin + basePath + '/attendance-new/');
           await page
             .getByLabel('Session title', { exact: true })

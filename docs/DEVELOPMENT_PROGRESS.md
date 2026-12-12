@@ -676,3 +676,7 @@ Adjusted existing theme colors, focus, responsive hierarchy, widths, rows, motio
 ### Campus desk · T11 · rendered corrections
 
 Reviewed entry, Today, lists, review and calendar in Chromium. The first axe pass found visible names missing in accessible labels. Use native web row text, an icon fallback on the account trigger and a day-first calendar label. Distinguish scoped day actions and avoid repeating staff task links. All 84 subsequent Chromium axe scans were clean. Firefox 159 and WebKit 27.2 passed entry, error association, session reload, file content, check-in and sign-out in isolated desktop fixtures. At 200% zoom, both languages fit at 384 CSS px. The 320 px menu regression required opening the menu in the Back test. Final pass follows grouped narrow header controls and theme-specific focus colors.
+
+### Campus desk · T11 · regression and recovery
+
+Full check passed (123 + 5 Jest tests, 48 isolated DB tests). Android and iOS bundles exported. Subpath coverage passed 127 checks. The first rollback failed because an obsolete test expected an active submission. Seeded historical data only in disposable PGlite and tested the real retired redirect. All 15 root phone checks and the rollback to 9a711f5 passed. Desktop light and dark passed with a deliberate task 503 and retry, visible updates and explicit group authorization. Changed browser scripts passed eslint and formatting. First home traces show header and personal queue movement, under investigation.
