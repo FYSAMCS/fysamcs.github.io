@@ -628,3 +628,11 @@ GUI 实施分支的最新基线与验收数据见[专项进度](implementation/u
 移动及桌面工作导航共用入口表。桌面增加日历直达，后台按已认证身份和旧库兼容条件路由。
 
 GUI 重构的首页、作业状态、资源说明、审核分页及后台冲突／撤销确认已接入实施分支。受保护管理分区按白名单恢复。详细证据和剩余项在专项进度。
+
+### Campus desk · T01 · baseline
+
+Branch `codex/campus-desk` builds on the repository frontend skill checkpoint 798e79e. Main and Pages both point at 9a711f5, with identical application code. The separate work branch includes an unreleased group migration and is untouched. Read-only hosted history ends at 20261212103751. No database changes, merge or deployment.
+
+The 45-page report and the single-club product matrix support using the supplied operator line locally, pending school review. Keep a quiet navy and teal workspace. Lead with school identity and account access, then personal work, scoped news, dates and secondary identity. Use brief page entry, selection feedback and disclosure motion with a reduced mode.
+
+Node 24.22.3, npm ci and local Pages exports with synthetic configuration passed. All public feature overrides unset, plus a separate HOME_V2=1 export for ClubOverview. Captured 120 Chromium frames under before/ in the evidence set, plus six legacy frames. Fixed browser clock, MYT, local synthetic auth and isolated PGlite. Both schemes, EN/ZH, 320/360/390/768/1024/1440/1920 by 844 and 844 by 390. Protected learning redirects to sign-in with next=learning. Member, pending, suspended and review fixtures captured. Confirmed blank titles, missing owned task 21 and excess announcements with a stress fixture. SQL returns 20+1 tasks, previews up to four announcements. T02–T11 pending.
