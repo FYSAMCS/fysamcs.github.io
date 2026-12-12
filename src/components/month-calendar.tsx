@@ -278,7 +278,11 @@ export function MonthCalendar({
                     key={key}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
-                    accessibilityLabel={[key, marked && t('Has events')]
+                    accessibilityLabel={[
+                      String(new Date(ms).getUTCDate()),
+                      key,
+                      marked && t('Has events'),
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                     onPress={() => setSelected(key)}
@@ -361,7 +365,7 @@ export function MonthCalendar({
         <Body>{t('Nothing scheduled on this day.')}</Body>
       )}
       <Button
-        title={t('Club events')}
+        title={t('Events on this day')}
         variant="ghost"
         onPress={() =>
           router.push({ pathname: '/events', params: { scope, day: selected } })

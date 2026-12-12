@@ -324,12 +324,18 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                     }
                   />
                 </View>
-                {Platform.OS === 'web' && (
-                  <View style={{ marginHorizontal: 6 }}>
-                    <ThemePicker compact short />
-                  </View>
-                )}
-                <LanguageToggle />
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    marginLeft: 6,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  {Platform.OS === 'web' && <ThemePicker compact short />}
+                  <LanguageToggle />
+                </View>
               </View>
             </SafeAreaView>
           )}

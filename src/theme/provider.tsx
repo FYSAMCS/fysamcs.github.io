@@ -70,6 +70,17 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     });
   };
   const dark = mode === 'dark' || (mode === 'system' && system === 'dark');
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const { color } = dark ? darkTheme : theme;
+    const root = document.documentElement.style;
+    root.setProperty('--workspace-focus', color.focus);
+    root.setProperty('--workspace-gap', color.surface);
+    return () => {
+      root.removeProperty('--workspace-focus');
+      root.removeProperty('--workspace-gap');
+    };
+  }, [dark]);
   return (
     <Context.Provider
       value={{ theme: dark ? darkTheme : theme, mode, dark, setMode }}

@@ -672,3 +672,7 @@ All Tools groups club, personal and permitted management destinations. Membershi
 ### Campus desk · T10 · shared visual polish
 
 Adjusted existing theme colors, focus, responsive hierarchy, widths, rows, motion and control geometry. Fixed the compact navigation lint issue. Seven token, contrast, motion and style tests passed. The local candidate exports successfully. Full matrix, rendered refinements and acceptance notes are pending.
+
+### Campus desk · T11 · rendered corrections
+
+Reviewed entry, Today, lists, review and calendar in Chromium. The first axe pass found visible names missing in accessible labels. Use native web row text, an icon fallback on the account trigger and a day-first calendar label. Distinguish scoped day actions and avoid repeating staff task links. All 84 subsequent Chromium axe scans were clean. Firefox 159 and WebKit 27.2 passed entry, error association, session reload, file content, check-in and sign-out in isolated desktop fixtures. At 200% zoom, both languages fit at 384 CSS px. The 320 px menu regression required opening the menu in the Back test. Final pass follows grouped narrow header controls and theme-specific focus colors.

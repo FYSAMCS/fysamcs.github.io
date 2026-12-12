@@ -49,7 +49,7 @@ async function checkRollback({
     await clearFixtureSession(page);
     await page.goto(site + '/');
     await signIn(email);
-    await page.getByText('Today', { exact: true }).waitFor();
+    await page.getByText('Welcome back, Alex Tan!', { exact: true }).waitFor();
 
     await clearFixtureSession(page);
     await page.goto(site + receiptPath);

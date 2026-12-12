@@ -92,12 +92,15 @@ export function ClubHeader({
           }
           style={styles.profile}
         >
-          <Avatar
-            owner={identity?.profile.id}
-            version={identity?.profile.avatar_id}
-            name={identity ? profileName(identity.profile, language) : ''}
-            size={compact ? 34 : 40}
-          />
+          <View aria-hidden accessible={false}>
+            <Avatar
+              owner={identity?.profile.id}
+              version={identity?.profile.avatar_id}
+              name={identity ? profileName(identity.profile, language) : ''}
+              fallbackIcon="user"
+              size={compact ? 34 : 40}
+            />
+          </View>
         </MotionPressable>
       </View>
       <Modal

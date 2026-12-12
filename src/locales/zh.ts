@@ -1,5 +1,6 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  'Events on this day': '查看当天活动',
   'Choose 1 to 120 minutes.': '请选择 1 至 120 分钟。',
   'Approval gives the selected students access to member content.':
     '批准后，所选学生可以查看会员专属内容。',

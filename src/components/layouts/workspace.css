@@ -27,9 +27,9 @@
   outline: none;
 }
 :is(button, a, select, input, textarea, [tabindex='0']):focus-visible {
-  outline: 2px solid #104e55;
+  outline: 2px solid var(--workspace-focus, #104e55);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: 0 0 0 2px var(--workspace-gap, #fff);
 }
 @media (max-width: 359px) {
   [data-testid='email-pair'] {

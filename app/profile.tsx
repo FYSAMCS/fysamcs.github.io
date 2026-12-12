@@ -169,11 +169,7 @@ function ProfileForm({
 export default function Profile() {
   const { t } = useLanguage();
   return (
-    <Screen
-      layout="settings"
-      title={t('My profile')}
-      subtitle={t('A familiar face in your school community.')}
-    >
+    <Screen layout="settings" title={t('My profile')}>
       <Access route="profile">
         {(identity, refresh) => (
           <ProfileForm

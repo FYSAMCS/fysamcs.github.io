@@ -182,7 +182,9 @@ function PersonalWork({ review }: { review: boolean }) {
       <View>
         <NavigationRow
           icon="book"
-          title={t('Committee tasks')}
+          title={t(
+            tasks.data?.manage ? 'Manage committee tasks' : 'Committee tasks',
+          )}
           href={routeHref('club-tools', { section: 'tasks' })}
         />
         <NavigationRow
@@ -199,18 +201,11 @@ function PersonalWork({ review }: { review: boolean }) {
         )}
         {review && <Reviews />}
         {tasks.data?.manage && (
-          <>
-            <NavigationRow
-              icon="book"
-              title={t('Manage committee tasks')}
-              href={routeHref('club-tools', { section: 'tasks' })}
-            />
-            <NavigationRow
-              icon="announcement"
-              title={t('Polls & surveys')}
-              href={routeHref('club-tools', { section: 'polls' })}
-            />
-          </>
+          <NavigationRow
+            icon="announcement"
+            title={t('Polls & surveys')}
+            href={routeHref('club-tools', { section: 'polls' })}
+          />
         )}
       </View>
     </View>

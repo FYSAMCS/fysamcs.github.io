@@ -245,12 +245,14 @@ export function Badge({ label }: { label: string }) {
 export function Avatar({
   name,
   size = 44,
+  fallbackIcon,
   owner,
   version,
   preview,
 }: {
   name: string;
   size?: number;
+  fallbackIcon?: IconName;
   owner?: string;
   version?: string | null;
   preview?: string;
@@ -317,6 +319,12 @@ export function Avatar({
           accessibilityLabel={name}
           style={{ width: size, height: size, borderRadius: size / 2 }}
           onError={() => setPhoto(null)}
+        />
+      ) : fallbackIcon ? (
+        <Icon
+          name={fallbackIcon}
+          size={size * 0.55}
+          color={theme.color.primary}
         />
       ) : (
         <Text style={styles.initials}>{initials || 'M'}</Text>
@@ -562,7 +570,11 @@ export function NavigationRow({
     <MotionPressable
       nativeID={nativeID}
       accessibilityRole={href ? 'link' : 'button'}
-      accessibilityLabel={action ? title + ' · ' + action : title}
+      accessibilityLabel={
+        Platform.OS === 'web'
+          ? undefined
+          : [title, subtitle, action].filter(Boolean).join(' ')
+      }
       aria-pressed={selected}
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}

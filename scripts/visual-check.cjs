@@ -794,7 +794,10 @@ async function main() {
           } else {
             await page.waitForFunction(
               (el) =>
-                new DOMMatrixReadOnly(getComputedStyle(el).transform).a < 0.98,
+                Math.abs(
+                  new DOMMatrixReadOnly(getComputedStyle(el).transform).a -
+                    0.985,
+                ) < 0.001,
               await eye.elementHandle(),
             );
           }
@@ -1082,7 +1085,9 @@ async function main() {
         const checkFounder =
           !legacyProfile && ['desktop', 'full-hd'].includes(size.name);
         await click('Meet the members');
-        await page.getByText('Alex Tan', { exact: true }).waitFor();
+        await page
+          .getByRole('heading', { name: 'Alex Tan', exact: true })
+          .waitFor();
         if (checkFounder) {
           const directory = page.getByTestId('screen-content').filter({
             has: page.getByRole('heading', {
@@ -1443,10 +1448,12 @@ async function main() {
                 ? fixture.seedFavoritePages
                 : undefined,
             identityReads: () => profileReads,
-            goHome: () =>
-              page
+            goHome: async () => {
+              await openCompact();
+              await page
                 .getByRole('link', { name: 'Go to Home', exact: true })
-                .click(),
+                .click();
+            },
           });
           evidence.resourceDetails.push({
             width: size.width,

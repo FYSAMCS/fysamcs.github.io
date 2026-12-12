@@ -259,13 +259,13 @@ function navigationBrowser({ page, origin, basePath, email }) {
     },
     async community(controls, fixture) {
       await openAndSignIn('/announcements/', '/announcements');
-      await link('Falcons notice').click();
+      await page.getByRole('link', { name: /^Falcons notice / }).click();
       await page.waitForURL(
         (url) => url.searchParams.get('id') === announcementId,
       );
       await page.getByText('A note for the group.', { exact: true }).waitFor();
       await button('Back').click();
-      await link('Falcons notice').waitFor();
+      await page.getByRole('link', { name: /^Falcons notice / }).waitFor();
 
       await openAndSignIn('/calendar/?view=agenda&day=2030-10-02', '/calendar');
       await page.getByRole('radio', { name: 'Week', exact: true }).click();
@@ -276,7 +276,9 @@ function navigationBrowser({ page, origin, basePath, email }) {
       );
       await button('Previous week').click();
       await page.getByRole('radio', { name: 'Agenda', exact: true }).click();
-      await page.getByRole('radio', { name: 'My group', exact: true }).click();
+      await page
+        .getByRole('combobox', { name: 'Class scope', exact: true })
+        .selectOption('mine');
       await page.waitForURL((url) => url.searchParams.get('scope') === 'mine');
       await link('Open event').click();
       await page.waitForURL(
@@ -294,7 +296,7 @@ function navigationBrowser({ page, origin, basePath, email }) {
       await page.getByText('Bring notes', { exact: true }).waitFor();
 
       await openAndSignIn('/attendance/', '/attendance');
-      await button('Workshop').click();
+      await page.getByRole('button', { name: /^Workshop / }).click();
       await page
         .getByLabel('Six-digit code', { exact: true })
         .fill(fixture.checkInCode);
