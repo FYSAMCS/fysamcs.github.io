@@ -470,6 +470,12 @@ async function main() {
                   title: 'Secretary',
                   title_zh: '秘书',
                 },
+                {
+                  member_id: user.id,
+                  position_id: 'beta-tester',
+                  title: 'Beta Tester',
+                  title_zh: 'Beta 测试人员',
+                },
               ];
             } else if (name === 'review_memberships') {
               reviewedBatch = route.request().postDataJSON();
@@ -869,6 +875,12 @@ async function main() {
             .getByTestId('founder-position')
             .first()
             .waitFor();
+          await page
+            .getByTestId('screen-content')
+            .getByTestId('beta-tester-position')
+            .first()
+            .getByText('Beta Tester', { exact: true })
+            .waitFor();
         }
         await snapshot('home');
         assert.equal(
@@ -1036,6 +1048,7 @@ async function main() {
             has: page.getByRole('heading', { name: 'Alex Tan', exact: true }),
           });
           await profileScreen.getByTestId('founder-position').waitFor();
+          await profileScreen.getByTestId('beta-tester-position').waitFor();
         }
         await snapshot('profile');
         await click('Back to home');
@@ -1051,6 +1064,18 @@ async function main() {
           });
           const founder = directory.getByTestId('founder-position');
           await founder.waitFor();
+          const betaTester = directory.getByTestId('beta-tester-position');
+          await betaTester.getByText('Beta Tester', { exact: true }).waitFor();
+          assert.equal(
+            await betaTester.evaluate(
+              (element) => element.getAnimations({ subtree: true }).length,
+            ),
+            0,
+          );
+          assert.equal(
+            await betaTester.locator('svg linearGradient').count(),
+            1,
+          );
           const slice = await founder
             .locator('.founder-badge__slice--top')
             .elementHandle();
@@ -1120,6 +1145,9 @@ async function main() {
           await founder
             .locator('.founder-badge__label')
             .filter({ hasText: /^创办人$/ })
+            .waitFor();
+          await betaTester
+            .getByText('Beta 测试人员', { exact: true })
             .waitFor();
           await snapshot('founder-zh');
           await click('Switch to English');

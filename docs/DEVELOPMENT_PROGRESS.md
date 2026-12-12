@@ -1,5 +1,9 @@
 # Development progress
 
+## Static Beta Tester badge release
+
+The shared position renderer now shows the existing Beta Tester position as a static mint, lilac and cyan badge in both languages. No migration or assignment changes. The production-based release candidate passed 171 automated tests, the Pages export and 18 desktop Chromium screen checks. Browser checks verified the rendered gradient and zero badge animations.
+
 ## Site motion and resource favorites · release candidate
 
 This release adds original-theme motion, a device-local Reduce motion preference, and private, account-synced favorites. The production Supabase migration `20261212042637_resource_favorites.sql` is applied. Verified RLS, authenticated RPC access, anonymous and direct table access denial, and the original resource endpoint. No change to the separate bilingual group names rollout.
