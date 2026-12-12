@@ -138,11 +138,23 @@ function Applications({ bilingual }: { bilingual: boolean }) {
           decision?.approve ? 'Approve membership' : 'Decline application?',
         )}
         message={
-          decision?.ids.length === 1 && !decision.approve
-            ? t('The student can apply again after the waiting period.')
-            : selection.selected
-                .map((row) => profileName(row.profiles, language))
-                .join(' · ')
+          decision
+            ? [
+                [...rows, ...selection.selected]
+                  .filter(
+                    (row, index, list) =>
+                      decision.ids.includes(row.id) &&
+                      list.findIndex((entry) => entry.id === row.id) === index,
+                  )
+                  .map((row) => profileName(row.profiles, language))
+                  .join(' · '),
+                t(
+                  decision.approve
+                    ? 'Approval gives the selected students access to member content.'
+                    : 'The student can apply again after the waiting period.',
+                ),
+              ].join('\n')
+            : undefined
         }
         busy={busy}
         onCancel={() => setDecision(null)}
@@ -256,7 +268,9 @@ function Applications({ bilingual }: { bilingual: boolean }) {
                         icon="check"
                         title={t('Approve membership')}
                         busy={busy}
-                        onPress={() => void review([row.id], true)}
+                        onPress={() =>
+                          setDecision({ ids: [row.id], approve: true })
+                        }
                       />
                       <Button
                         title={t('Decline application')}

@@ -601,6 +601,7 @@ export function NavigationRow({
   );
 }
 export function Field({
+  required = false,
   label,
   style,
   inputRef,
@@ -613,17 +614,22 @@ export function Field({
 }: TextInputProps & {
   label: string;
   inputRef?: Ref<InputHandle>;
+  required?: boolean;
   hint?: string;
   error?: string;
   suffix?: string;
 }) {
+  const { t } = useLanguage();
   const id = useId();
   const [focused, setFocused] = useState(false);
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>
+        {label}
+        {required && <Text style={styles.caption}> · {t('Required')}</Text>}
+      </Text>
       <View
         testID={suffix ? 'email-pair' : undefined}
         style={suffix && styles.inputWithSuffix}
@@ -632,6 +638,7 @@ export function Field({
           {...props}
           ref={inputRef}
           accessibilityLabel={label}
+          aria-required={required || undefined}
           aria-invalid={error && !classicComponent('field') ? true : undefined}
           aria-describedby={
             [

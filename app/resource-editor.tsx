@@ -52,6 +52,7 @@ function Compose({
   const [link, setLink] = useState(item?.url ?? '');
   const [file, setFile] = useState<ResourceFile>();
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const { busy, start, finish } = useBusy();
   const request = useRef<{
     values: string;
@@ -88,6 +89,7 @@ function Compose({
 
   async function save() {
     if (!canSave || !start()) return;
+    setSaving(true);
     setError('');
     const values = JSON.stringify([
       audience,
@@ -113,6 +115,7 @@ function Compose({
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
+      setSaving(false);
       finish();
     }
   }
@@ -121,12 +124,14 @@ function Compose({
       {exit.dialog}
       <Body>{t('Recipients')}</Body>
       <Choices
+        label={t('Recipients')}
         items={audiences}
         value={audience}
         onChange={setAudience}
         disabled={busy}
       />
       <Field
+        required
         label={t('Title')}
         value={title}
         onChangeText={setTitle}
@@ -143,6 +148,7 @@ function Compose({
       />
       <Body>{t('Resource type')}</Body>
       <Choices
+        label={t('Resource type')}
         items={[
           ['link', t('Link')],
           ['file', t('File')],
@@ -153,6 +159,7 @@ function Compose({
       />
       {kind === 'link' ? (
         <Field
+          required
           label={t('HTTPS link')}
           value={link}
           onChangeText={setLink}
@@ -178,6 +185,11 @@ function Compose({
             onPress={() => void pick()}
           />
         </>
+      )}
+      {saving && (
+        <Notice
+          text={t(attached ? 'Uploading resource…' : 'Saving resource…')}
+        />
       )}
       {!!error && <Notice error text={t(error)} />}
       <EditorActions>

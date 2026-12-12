@@ -1,3 +1,5 @@
+import { View } from 'react-native';
+import { useContentWidth } from './layouts/layout-context';
 import { Access } from '../features/access';
 import type { Identity } from '../features/identity';
 import { useLanguage } from '../locales/provider';
@@ -64,45 +66,51 @@ const activeMember = (user: Identity) =>
 
 export function CompatibilityIndex({ identity }: { identity: Identity }) {
   const { t } = useLanguage();
-  const groups: { id: RouteId; items: readonly Item[] }[] = [];
+  const split = useContentWidth() >= 800;
   const member = activeMember(identity);
-  if (member) {
-    groups.push(
-      { id: 'learning', items: learning },
-      {
-        id: 'attendance',
-        items: [
-          { id: 'attendance', view: 'now', title: 'Open now' },
-          { id: 'attendance', view: 'past', title: 'Session history' },
-        ],
-      },
-      { id: 'community', items: community },
-    );
-    if (identity.role !== 'member')
-      groups.push({
-        id: 'management',
-        items: [
+  const links: Item[] = member
+    ? [
+        ...learning,
+        { id: 'attendance', view: 'now', title: 'Open now' },
+        { id: 'attendance', view: 'past', title: 'Session history' },
+        ...community,
+      ]
+    : [];
+  const management: Item[] =
+    member && identity.role !== 'member'
+      ? [
           reviews,
           ...(identity.role === 'super_admin'
             ? ['club-admin' as const, groupMaintenance]
             : []),
-        ],
-      });
-  }
-  groups.push({
-    id: 'settings',
-    items: member
-      ? [...account, clubTool('rewards', 'Points & badges')]
-      : account,
-  });
-  return groups.map(({ id, items }) => (
-    <Card key={id}>
-      <SectionTitle icon={routes[id].icon}>
-        {t(id === 'settings' ? 'Account' : routes[id].title)}
-      </SectionTitle>
-      <IndexLinks items={items} />
-    </Card>
-  ));
+        ]
+      : [];
+  return (
+    <View style={{ flexDirection: split ? 'row' : 'column', gap: 24 }}>
+      {member && (
+        <View style={{ flex: split ? 1 : undefined, gap: 8 }}>
+          <SectionTitle icon="members">{t('Club')}</SectionTitle>
+          <IndexLinks items={links} />
+        </View>
+      )}
+      <View style={{ flex: split ? 1 : undefined, gap: 8 }}>
+        <SectionTitle icon="user">{t('Personal')}</SectionTitle>
+        <IndexLinks
+          items={
+            member
+              ? [...account, clubTool('rewards', 'Points & badges')]
+              : account
+          }
+        />
+        {management.length > 0 && (
+          <>
+            <SectionTitle icon="shield">{t('Management')}</SectionTitle>
+            <IndexLinks items={management} />
+          </>
+        )}
+      </View>
+    </View>
+  );
 }
 
 export function WorkspaceIndex({

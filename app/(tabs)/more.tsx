@@ -7,7 +7,7 @@ import { Access } from '../../src/features/access';
 export default function More() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('All Tools')}>
+    <Screen layout="list" title={t('All Tools')}>
       <Access route="more">
         {(identity) =>
           process.env.EXPO_PUBLIC_WORKSPACE_INDEX_V2 === '1' ? (

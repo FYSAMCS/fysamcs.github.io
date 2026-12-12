@@ -67,6 +67,12 @@ test('an administrator can reach the 31st pending application and return', async
   );
   expect(screen.getByText('0 · A')).toBeTruthy();
   expect(screen.queryByText('Applicant 21')).toBeNull();
+  await fireEvent.press(
+    screen.getAllByRole('button', { name: 'Approve membership' })[0]!,
+  );
+  expect(screen.getByText(/Approval gives the selected students/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+  expect(rpc).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
   await screen.findByText('Applicant 31');
   await fireEvent.press(screen.getByRole('button', { name: 'Previous' }));

@@ -13,6 +13,7 @@ import {
   Heading,
   Notice,
 } from '../src/components/ui';
+import { useFormExit } from '../src/features/form-exit';
 import { useLanguage } from '../src/locales/provider';
 import {
   attendance,
@@ -43,9 +44,11 @@ function Create({
     [title, setTitle] = useState(''),
     [minutes, setMinutes] = useState('10'),
     [scope, setScope] = useState('');
+  const exit = useFormExit(!!title || !!scope || minutes !== '10');
   const chosen = scopes.data?.find((g) => (g.id ?? 'big') === scope);
   return (
     <>
+      {exit.dialog}
       <Card>
         {setup ? (
           <>
@@ -54,6 +57,7 @@ function Create({
           </>
         ) : (
           <Field
+            required
             label={t('Session title')}
             value={title}
             maxLength={120}
@@ -61,7 +65,9 @@ function Create({
           />
         )}
         <Field
+          required
           label={t('Check-in duration (minutes)')}
+          hint={t('Choose 1 to 120 minutes.')}
           value={minutes}
           keyboardType="number-pad"
           onChangeText={setMinutes}
@@ -74,6 +80,7 @@ function Create({
             )}
             {scopes.data ? (
               <Choices
+                label={t('Recipients')}
                 items={scopes.data.map((g) => [
                   g.id ?? 'big',
                   g.id ? g.name : t('Big class'),
@@ -113,6 +120,7 @@ function Create({
                         p_minutes: Number(minutes),
                         p_expected: setup.students,
                       });
+                      exit.finish();
                       router.replace({
                         pathname: '/attendance-session',
                         params: { id: opened.session_id },
@@ -127,6 +135,7 @@ function Create({
                       p_minutes: Number(minutes),
                       p_expected: chosen.students,
                     });
+                    exit.finish();
                     router.replace({
                       pathname: '/attendance-session',
                       params: { id },
@@ -144,6 +153,7 @@ function Create({
         <Messages action={act} />
       </Card>
       <Button
+        disabled={act.busy}
         title={t('Back to attendance')}
         variant="ghost"
         onPress={() => returnToSource('attendance-new')}

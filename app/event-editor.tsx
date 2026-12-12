@@ -87,6 +87,7 @@ function EventForm({
     <Card>
       <Body>{t('Recipients')}</Body>
       <Choices
+        label={t('Recipients')}
         disabled={!!event.revision || action.busy}
         items={[
           ['big', t('Big class')],
@@ -96,17 +97,20 @@ function EventForm({
         onChange={setAudience}
       />
       <Field
+        required
         label={t('Title')}
         value={event.title}
         maxLength={160}
         onChangeText={(title) => setEvent({ ...event, title })}
       />
       <DateTimeField
+        required
         label={t('Starts (MYT)')}
         value={start}
         onChangeText={setStart}
       />
       <DateTimeField
+        required
         label={t('Ends (MYT)')}
         value={end}
         onChangeText={setEnd}

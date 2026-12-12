@@ -23,11 +23,7 @@ export default function Settings() {
   const { t } = useLanguage();
   const { preference, setPreference } = useMotionPreference();
   return (
-    <Screen
-      layout="settings"
-      title={t('Settings')}
-      subtitle={t('Your MicroHub experience.')}
-    >
+    <Screen layout="settings" title={t('Settings')}>
       <Access route="settings">
         {(identity) => (
           <>
@@ -36,7 +32,7 @@ export default function Settings() {
                 {t('Appearance & language')}
               </SectionTitle>
               <Body>{t('Choose your look. System follows your device.')}</Body>
-              <ThemePicker />
+              <ThemePicker compact />
               <Body>{t('Motion effects')}</Body>
               <Choices
                 label={t('Motion effects')}

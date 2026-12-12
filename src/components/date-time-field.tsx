@@ -5,11 +5,13 @@ import { useTheme } from '../theme/provider';
 import { Field } from './ui';
 
 export function DateTimeField({
+  required = false,
   label,
   value,
   onChangeText,
   error,
 }: {
+  required?: boolean;
   label: string;
   value: string;
   onChangeText: (value: string) => void;
@@ -24,6 +26,7 @@ export function DateTimeField({
   return (
     <View style={{ gap: theme.space.sm }}>
       <Field
+        required={required}
         label={label}
         value={value}
         onChangeText={onChangeText}

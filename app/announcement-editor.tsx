@@ -85,6 +85,7 @@ function Compose({
 
       <Body>{t('Recipients')}</Body>
       <Choices
+        label={t('Recipients')}
         items={audiences}
         value={audience}
         onChange={setAudience}
@@ -97,6 +98,7 @@ function Compose({
         </Body>
       )}
       <Field
+        required
         label={t('Title')}
         value={title}
         onChangeText={setTitle}
@@ -104,6 +106,7 @@ function Compose({
         editable={!confirm}
       />
       <Field
+        required
         label={t('Announcement message')}
         value={body}
         onChangeText={setBody}

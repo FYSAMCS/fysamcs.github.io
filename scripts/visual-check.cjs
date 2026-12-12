@@ -1562,6 +1562,9 @@ async function main() {
           'cancel leaves the application unchanged',
         );
         await click('Approve membership');
+        await page.getByText(/Approval gives the selected students/).waitFor();
+        assert.equal(approved, false, 'approval waits for confirmation');
+        await click('Confirm');
         await page.getByText('All caught up', { exact: true }).waitFor();
         assert(approved);
         if (size.name === 'desktop' && scheme === 'dark') {

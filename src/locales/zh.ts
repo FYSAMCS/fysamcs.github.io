@@ -1,5 +1,12 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  'Choose 1 to 120 minutes.': '请选择 1 至 120 分钟。',
+  'Approval gives the selected students access to member content.':
+    '批准后，所选学生可以查看会员专属内容。',
+  Club: '学会',
+  Personal: '个人',
+  'Uploading resource…': '正在上传资源…',
+  'Saving resource…': '正在保存资源…',
   'Calendar view': '日历视图',
   'Check-in not required': '无需签到',
   'No resources match your search.': '没有符合搜索条件的资源。',

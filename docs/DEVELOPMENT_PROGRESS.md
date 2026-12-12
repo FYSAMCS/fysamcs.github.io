@@ -664,3 +664,7 @@ Shared primary navigation now uses Home, Resources, Attendance, My group and All
 ### Campus desk · T08 · H02–03
 
 Updates and events use scoped rows with distinct detail headings. Calendar defaults to agenda on small screens, keeps explicit day/view and links to filtered events. Groups mark the selected group, attendance distinguishes null personal status and member search supports Enter. TypeScript and four calendar, community and member tests passed. Browser regression remains open.
+
+### Campus desk · T09 · tools, forms and review
+
+All Tools groups club, personal and permitted management destinations. Membership approval now uses a consequence summary and confirmation for single as well as batch decisions. Editors identify required fields, resource saves announce upload activity, and attendance creation guards unsaved changes. TypeScript and seven targeted tests passed. Lint flagged the compact navigation reset, to be corrected in T10.
