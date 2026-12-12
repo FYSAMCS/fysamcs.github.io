@@ -662,9 +662,15 @@ async function main() {
         await page
           .getByRole('button', { name: 'Sign in', exact: true })
           .waitFor();
-        await page
-          .getByRole('radio', { name: 'dark appearance', exact: true })
-          .click();
+        const themeChoice = page.getByRole('combobox', { name: 'Appearance' });
+        await themeChoice.focus();
+        await page.keyboard.press('ArrowDown');
+        assert.equal(await themeChoice.inputValue(), 'light');
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Escape');
+        assert(
+          await themeChoice.evaluate((el) => el === document.activeElement),
+        );
         await page.waitForFunction(
           () => localStorage.getItem('microhub.appearance') === 'dark',
         );
@@ -676,24 +682,13 @@ async function main() {
         );
         if (pages)
           assert(new URL(page.url()).pathname.startsWith(basePath + '/'));
-        await page
-          .getByRole('radio', { name: 'dark appearance', exact: true })
-          .waitFor();
         await page.waitForFunction(
           () =>
-            document
-              .querySelector('[aria-label="dark appearance"]')
-              ?.getAttribute('aria-checked') === 'true',
+            document.querySelector('select[aria-label="Appearance"]')?.value ===
+            'dark',
         );
-        await page
-          .getByRole('radio', { name: 'system appearance', exact: true })
-          .click();
-        await page.waitForFunction(
-          () =>
-            document
-              .querySelector('[aria-label="system appearance"]')
-              ?.getAttribute('aria-checked') === 'true',
-        );
+        await themeChoice.selectOption('system');
+        assert.equal(await themeChoice.inputValue(), 'system');
         await settle();
         const emailInput = page
           .getByLabel('School email', { exact: true })

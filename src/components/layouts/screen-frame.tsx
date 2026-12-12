@@ -173,12 +173,25 @@ export function ScreenFrame({
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: 16,
+                    gap: 8,
+                    flexWrap: 'wrap',
                   }}
                 >
-                  <View style={{ flex: 1 }}>{header ?? brand}</View>
-                  {languageControl}
-                  {sideAuth && <ThemePicker />}
+                  <View style={{ flexGrow: 1, minWidth: 140 }}>
+                    {header ?? brand}
+                  </View>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                      maxWidth: '100%',
+                    }}
+                  >
+                    {languageControl}
+                    {auth && <ThemePicker compact short />}
+                  </View>
                 </View>
               )}
               <View
@@ -199,6 +212,7 @@ export function ScreenFrame({
                   <View style={styles.heroCopy}>
                     <Text
                       testID="screen-title"
+                      aria-level={1}
                       tabIndex={Platform.OS === 'web' ? -1 : undefined}
                       accessibilityRole="header"
                       style={[
@@ -256,7 +270,6 @@ export function ScreenFrame({
                       </Text>
                     </View>
                   )}
-                  {auth && !sideAuth && <ThemePicker />}
                 </View>
               </View>
             </Reveal>

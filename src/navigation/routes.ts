@@ -321,3 +321,23 @@ export function routeForPath(pathname: string): RouteId | undefined {
     (id) => routes[id].pathname === path,
   );
 }
+
+// Only trusted registry labels belong in browser history, never query text.
+export function routeTitle(pathname: string, params: RawParams) {
+  const id = routeForPath(pathname);
+  if (!id) return 'Page not found';
+  const { section, id: item } = safeParams(id, params);
+  if (id === 'club-tools') {
+    if (section === 'tasks') return 'Committee tasks';
+    if (section === 'privacy') return 'Privacy requests';
+    if (section === 'rewards') return 'Points & badges';
+  }
+  if (item) {
+    if (id === 'resource-editor') return 'Edit resource';
+    if (id === 'event-editor') return 'Edit event';
+    if (id === 'resources') return 'Resource details';
+    if (id === 'announcements') return 'Announcement details';
+    if (id === 'events') return 'Event details';
+  }
+  return routes[id].title;
+}

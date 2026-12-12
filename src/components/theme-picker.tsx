@@ -2,7 +2,13 @@ import { useLanguage } from '../locales/provider';
 import { Platform, View, Text } from 'react-native';
 import { useTheme } from '../theme/provider';
 import { MotionPressable } from './motion';
-export function ThemePicker({ compact = false }: { compact?: boolean }) {
+export function ThemePicker({
+  compact = false,
+  short = false,
+}: {
+  compact?: boolean;
+  short?: boolean;
+}) {
   const { t, language } = useLanguage();
   const { theme, mode, setMode } = useTheme();
   if (compact && Platform.OS === 'web')
@@ -16,7 +22,9 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
             setMode(value);
         }}
         style={{
-          width: '100%',
+          width: short ? 'auto' : '100%',
+          maxWidth: '100%',
+          cursor: 'pointer',
           minHeight: theme.target.minimum,
           fontFamily: theme.font,
           fontSize: 14,
@@ -29,7 +37,7 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
       >
         {(['system', 'light', 'dark'] as const).map((value) => (
           <option key={value} value={value}>
-            {t('Appearance')} ·{' '}
+            {!short && t('Appearance') + ' · '}
             {t(
               value === 'system'
                 ? 'System'
@@ -43,6 +51,7 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
     );
   return (
     <View
+      accessibilityRole="radiogroup"
       accessibilityLabel={t('Appearance')}
       style={{
         flexDirection: 'row',

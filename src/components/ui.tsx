@@ -201,6 +201,7 @@ export function Heading({
       nativeID={id}
       tabIndex={focus && Platform.OS === 'web' ? -1 : undefined}
       accessibilityRole="header"
+      aria-level={2}
       style={styles.heading}
     >
       {children}

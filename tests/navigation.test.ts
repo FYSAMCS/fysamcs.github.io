@@ -1,3 +1,4 @@
+import { routeTitle } from '../src/navigation/routes';
 import {
   routeForPath,
   routes,
@@ -78,4 +79,13 @@ test('continuations accept only registered internal paths and never forward priv
   expect(
     signinDestination({ next: 'club-tools', section: 'unknown' }).params,
   ).toEqual({});
+});
+
+test('uses task labels without interpolating personal route data', () => {
+  expect(routeTitle('/recover/', {})).toBe('Reset password');
+  expect(routeTitle('/club-tools', { section: 'tasks' })).toBe(
+    'Committee tasks',
+  );
+  expect(routeTitle('/resources', { q: 'private search' })).toBe('Resources');
+  expect(routeTitle('/unknown', {})).toBe('Page not found');
 });

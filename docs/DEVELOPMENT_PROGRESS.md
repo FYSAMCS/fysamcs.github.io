@@ -636,3 +636,7 @@ Branch `codex/campus-desk` builds on the repository frontend skill checkpoint 79
 The 45-page report and the single-club product matrix support using the supplied operator line locally, pending school review. Keep a quiet navy and teal workspace. Lead with school identity and account access, then personal work, scoped news, dates and secondary identity. Use brief page entry, selection feedback and disclosure motion with a reduced mode.
 
 Node 24.22.3, npm ci and local Pages exports with synthetic configuration passed. All public feature overrides unset, plus a separate HOME_V2=1 export for ClubOverview. Captured 120 Chromium frames under before/ in the evidence set, plus six legacy frames. Fixed browser clock, MYT, local synthetic auth and isolated PGlite. Both schemes, EN/ZH, 320/360/390/768/1024/1440/1920 by 844 and 844 by 390. Protected learning redirects to sign-in with next=learning. Member, pending, suspended and review fixtures captured. Confirmed blank titles, missing owned task 21 and excess announcements with a stress fixture. SQL returns 20+1 tasks, previews up to four announcements. T02–T11 pending.
+
+### Campus desk · T02 · A07–08
+
+Root route metadata supplies localized task titles without query values. The shared shell provides skip navigation and a single native web appearance selector beside language on entry. Added keyboard and title checks. TypeScript and 15 navigation tests passed. Browser verification follows the account screens.

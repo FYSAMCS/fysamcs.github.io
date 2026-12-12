@@ -244,6 +244,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
           backgroundColor: theme.color.background,
         }}
       >
+        {Platform.OS === 'web' && <SkipLink label={t('Skip to content')} />}
         {side && (
           <SafeAreaView
             key="sidebar"
@@ -292,9 +293,6 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                 paddingHorizontal: 12,
               }}
             >
-              {Platform.OS === 'web' && (
-                <SkipLink label={t('Skip to content')} />
-              )}
               <View
                 style={{
                   flexDirection: 'row',

@@ -1,5 +1,8 @@
 import { IdentityProvider } from '../src/features/identity';
-import { LanguageProvider } from '../src/locales/provider';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { routeTitle } from '../src/navigation/routes';
+import { LanguageProvider, useLanguage } from '../src/locales/provider';
 import { MotionProvider, RouteMotionProvider } from '../src/components/motion';
 import { ThemeProvider, useTheme } from '../src/theme/provider';
 import { AppShell } from '../src/components/app-shell';
@@ -15,7 +18,13 @@ import { SessionProvider } from '../src/features/session';
 function Navigation() {
   const { theme, dark } = useTheme();
   const pathname = usePathname();
-  const { id } = useGlobalSearchParams();
+  const params = useGlobalSearchParams();
+  const { id } = params;
+  const { t } = useLanguage();
+  const title = t(routeTitle(pathname, params)) + ' · MicroHub';
+  useEffect(() => {
+    if (Platform.OS === 'web') document.title = title;
+  }, [title]);
   const root = useRootNavigationState();
   const detail = typeof id === 'string' && id.length > 0;
   return (

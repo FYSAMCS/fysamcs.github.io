@@ -1,5 +1,8 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  'Page not found': '找不到页面',
+  'Resource details': '资源详情',
+  'Announcement details': '公告详情',
   'Multi-select students': '多选学生',
   '{count} selected': '已选 {count} 人',
   'Select visible': '全选当前列表',
