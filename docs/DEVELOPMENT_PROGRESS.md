@@ -684,3 +684,7 @@ Full check passed (123 + 5 Jest tests, 48 isolated DB tests). Android and iOS bu
 ### Campus desk · T11 · stabilize the initial member view
 
 The browser trace attributed layout movement to mounting the header and rendering interim membership and queue states. Reserve the header, show neutral loading while identity resolves and use one placeholder plus compact status for partial arrivals. Typecheck, lint and local Pages export passed. In five cold and five warm 390 px home traces, median layout shift fell from 0.2198 to 0.0025. Warm LCP increased from 612 to 920 ms as the largest element changed from the welcome heading to the task due line. The synthetic task appeared by the lab readiness sample sooner (1377 to 1256 ms). Final browser, DB and archive checks follow.
+
+### Campus desk · T11 · handoff and open gates
+
+Final npm run check passed again (123 app, five web and 48 isolated DB tests, typecheck, lint and Prettier). Rebuilt Pages and both native bundles. Both desktop schemes, Firefox and WebKit smoke checks, 36 affected captures and six legacy views passed. Combined evidence has 126 pairs, 84 clean axe scans, 120 overflow checks and seven trace sets. See [Campus Desk review](implementation/campus-desk/README.md) for scope, measurement changes, rollback and outstanding manual acceptance. No migration, deployment, remote push or merge. Keep release pending.
