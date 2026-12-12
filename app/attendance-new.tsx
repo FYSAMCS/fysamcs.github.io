@@ -1,7 +1,7 @@
 import { EditorActions } from '../src/components/layouts/editor-actions';
 import { returnToSource } from '../src/navigation/history';
 import { useCallback, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { uuid } from 'expo';
 import { Access } from '../src/features/access';
 import {
@@ -42,12 +42,7 @@ function Create({
   const [id] = useState(() => uuid.v4()),
     [title, setTitle] = useState(''),
     [minutes, setMinutes] = useState('10'),
-    [scope, setScope] = useState(''),
-    [created, setCreated] = useState<{ id: string; code?: string } | null>(
-      null,
-    );
-  if (created)
-    return <AttendanceSession id={created.id} initialCode={created.code} />;
+    [scope, setScope] = useState('');
   const chosen = scopes.data?.find((g) => (g.id ?? 'big') === scope);
   return (
     <>
@@ -118,18 +113,24 @@ function Create({
                         p_minutes: Number(minutes),
                         p_expected: setup.students,
                       });
-                      setCreated({ id: opened.session_id, code: opened.code });
+                      router.replace({
+                        pathname: '/attendance-session',
+                        params: { id: opened.session_id },
+                      });
                       return;
                     }
                     if (!chosen) return;
-                    const code = await attendance('attendance_open', {
+                    await attendance('attendance_open', {
                       p_id: id,
                       p_group: chosen.id,
                       p_title: title.trim(),
                       p_minutes: Number(minutes),
                       p_expected: chosen.students,
                     });
-                    setCreated({ id, code: code ?? '' });
+                    router.replace({
+                      pathname: '/attendance-session',
+                      params: { id },
+                    });
                   } catch (e) {
                     if (onConflict) await onConflict();
                     else await scopes.refresh();

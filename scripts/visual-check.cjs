@@ -338,6 +338,20 @@ async function main() {
                 route.request().postDataJSON() ?? {},
               );
             } else if (
+              controls.attendanceRecovery &&
+              [
+                'attendance_scopes',
+                'attendance_open',
+                'attendance_panel',
+                'attendance_rotate',
+              ].includes(name)
+            ) {
+              body = await fixture.attendanceRecovery(
+                name,
+                route.request().postDataJSON() ?? {},
+                role,
+              );
+            } else if (
               controls.community &&
               [
                 'announcement_feed',
@@ -1647,6 +1661,64 @@ async function main() {
           } finally {
             root = previousRoot;
           }
+        }
+        if (fixture && size.name === 'desktop' && scheme === 'dark') {
+          controls.attendanceRecovery = true;
+          role = 'super_admin';
+          await page.goto(origin + basePath + '/attendance-new/');
+          await page
+            .getByLabel('Session title', { exact: true })
+            .fill('Browser attendance recovery');
+          await page
+            .getByRole('radio', { name: 'Big class', exact: true })
+            .click();
+          await page
+            .getByText('Expected students · 2', { exact: true })
+            .waitFor();
+          await click('Start check-in');
+          await page.waitForURL(
+            (url) =>
+              url.pathname.replace(/\/$/, '') ===
+                basePath + '/attendance-session' && url.searchParams.has('id'),
+          );
+          const createdUrl = page.url();
+          const codeHeading = page.getByRole('heading', { name: /^\d{6}$/ });
+          const original = await codeHeading.textContent();
+          assert.match(original, /^\d{6}$/);
+          await page.reload();
+          await page
+            .getByRole('heading', { name: original, exact: true })
+            .waitFor();
+          await click('Generate replacement code');
+          await click('Confirm');
+          await page.waitForFunction((previous) => {
+            return [
+              ...document.querySelectorAll('[role="heading"], h1, h2, h3'),
+            ].some(
+              (element) =>
+                /^\d{6}$/.test(element.textContent) &&
+                element.textContent !== previous,
+            );
+          }, original);
+          const changed = await codeHeading.textContent();
+          await page.reload();
+          await page
+            .getByRole('heading', { name: changed, exact: true })
+            .waitFor();
+          role = 'admin';
+          await page.goto(createdUrl);
+          await page
+            .getByRole('heading', {
+              name: 'Browser attendance recovery',
+              exact: true,
+            })
+            .waitFor();
+          assert.equal(
+            await page.getByLabel('Six-digit code', { exact: true }).count(),
+            0,
+          );
+          assert.equal(await codeHeading.count(), 0);
+          evidence.attendanceRecovery = true;
         }
         const video = page.video();
         await context.close();

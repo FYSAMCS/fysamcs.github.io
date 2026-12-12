@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import {
   homeworkBackend,
@@ -58,10 +59,14 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
   const old = code;
   const panel = (u) => val(u, 'attendance_panel($1)', [id]);
   assert.equal((await panel(root)).generation, 0);
+  assert.equal((await panel(root)).code, code);
+  assert.equal((await panel(alice)).code, undefined);
+  await assert.rejects(panel(other), /unavailable/);
   assert.equal((await panel(alice)).generation, undefined);
   code = await val(root, 'attendance_rotate($1,0)', [id]);
   await assert.rejects(val(root, 'attendance_rotate($1,0)', [id]), /changed/);
   assert.equal((await panel(root)).generation, 1);
+  assert.equal((await panel(root)).code, code);
   assert.notEqual(old, code);
   for (let i = 0; i < 5; i++)
     assert.equal((await check(alice, old)).error, 'Invalid check-in code.');
@@ -74,6 +79,7 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
   assert.ok(receipt.checked_at);
   assert.deepEqual(await check(alice, code), receipt);
   await control('close');
+  assert.equal((await panel(root)).code, undefined);
   assert.equal((await detail(alice)).roster, null);
   assert.deepEqual(await check(alice, code), receipt);
   await assert.rejects(
@@ -123,6 +129,10 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
   const linked = await startEvent(root, linkedId, 1);
   assert.match(linked.code, /^\d{6}$/);
   assert.equal(linked.session_id, linkedId);
+  assert.equal(
+    (await val(root, 'attendance_panel($1)', [linkedId])).code,
+    linked.code,
+  );
   assert.deepEqual(await startEvent(root, randomUUID(), 1), {
     session_id: linkedId,
   });
@@ -163,4 +173,69 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
     ).rows[0].n,
     0,
   );
+});
+
+test('attendance upgrade preserves historical receipts and exempts platform administrators', async (t) => {
+  const migration = '20261212103751_attendance_recovery_and_exemption.sql';
+  const { db, as } = await homeworkBackend({ beforeMigration: migration });
+  t.after(() => db.close());
+  const val = async (user, sql, args = []) =>
+    (await as(user, 'select ' + sql + ' as value', args))[0].value;
+  await db.query(
+    "update platform_roles set role='super_admin' where user_id=$1",
+    [admin],
+  );
+  const historical = randomUUID();
+  const current = randomUUID();
+  const open = "attendance_open($1,null,'Big class',10,$2)";
+  const historicalCode = await val(admin, open, [historical, 3]);
+  const historicalReceipt = await val(secondAdmin, 'attendance_check($1,$2)', [
+    historical,
+    historicalCode,
+  ]);
+  await val(admin, "attendance_control($1,'close')", [historical]);
+  const beforeUpgrade = await val(admin, open, [current, 3]);
+  await db.exec(
+    await readFile(
+      new URL('../supabase/migrations/' + migration, import.meta.url),
+      'utf8',
+    ),
+  );
+
+  const panel = (user, id) => val(user, 'attendance_panel($1)', [id]);
+  assert.equal(
+    (await panel(secondAdmin, historical)).checked_at,
+    historicalReceipt.checked_at,
+  );
+  assert.equal((await panel(secondAdmin, current)).personal, null);
+  assert.equal((await panel(secondAdmin, current)).code, undefined);
+  assert.equal((await panel(admin, current)).code, null);
+  assert.deepEqual(
+    (await panel(admin, current)).roster.map((row) => row.student).sort(),
+    [alice, bob].sort(),
+  );
+  await assert.rejects(
+    val(secondAdmin, 'attendance_check($1,$2)', [current, beforeUpgrade]),
+    /unavailable/,
+  );
+  const replacement = await val(admin, 'attendance_rotate($1,0)', [current]);
+  assert.notEqual(replacement, beforeUpgrade);
+  assert.equal((await panel(admin, current)).code, replacement);
+
+  const future = randomUUID();
+  await val(admin, open, [future, 2]);
+  await db.query("update platform_roles set role='admin' where user_id=$1", [
+    alice,
+  ]);
+  assert.equal((await panel(alice, future)).personal, null);
+  assert.equal((await panel(admin, future)).roster.length, 1);
+  await val(admin, "attendance_control($1,'close')", [future]);
+  await assert.rejects(
+    val(admin, "attendance_correct($1,$2,0,'Late','Not on roster')", [
+      future,
+      alice,
+    ]),
+    /changed/,
+  );
+  assert.equal((await val(alice, 'attendance_summary()')).total, 1);
 });

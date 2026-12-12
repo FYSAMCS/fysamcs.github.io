@@ -22,6 +22,7 @@ type SessionRow = {
 };
 export type SessionDetail = SessionRow & {
   generation?: number;
+  code?: string | null;
   corrections?: {
     id: number;
     at_time: string;

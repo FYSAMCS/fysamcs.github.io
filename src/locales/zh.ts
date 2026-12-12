@@ -314,6 +314,8 @@ export const zh: Readonly<Record<string, string>> = {
   'Check-in receipt': '签到回执',
   'Six-digit code': '六位签到码',
   'Check in now': '立即签到',
+  'Replace the code once to show it after a refresh.':
+    '请更换一次签到码，之后刷新页面仍可查看。',
   'Attendance code': '本场签到码',
   'Generate replacement code': '换一个签到码',
   'End check-in': '结束签到',

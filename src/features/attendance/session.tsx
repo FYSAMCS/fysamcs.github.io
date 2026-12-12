@@ -31,22 +31,14 @@ import {
   type Roll,
 } from './api';
 
-export function AttendanceSession({
-  id,
-  initialCode = '',
-}: {
-  id: string;
-  initialCode?: string;
-}) {
+export function AttendanceSession({ id }: { id: string }) {
   const selection = useStudentSelection((row: Roll) => row.student!);
   const [batch, setBatch] = useState(false);
   const { t, language, dueLabel } = useLanguage();
   const act = useFormAction();
-  const [code, setCode] = useState(initialCode),
-    [input, setInput] = useState(''),
+  const [input, setInput] = useState(''),
     [search, setSearch] = useState('');
   const [rosterPage, setRosterPage] = useState(0);
-  const [codeGeneration, setCodeGeneration] = useState(0);
   const [showChanges, setShowChanges] = useState(false);
   const [missing, setMissing] = useState(false);
   const [control, setControl] = useState(''),
@@ -71,7 +63,6 @@ export function AttendanceSession({
     const end = setTimeout(
       () => {
         setNow(Date.now());
-        setCode('');
         void refresh();
       },
       Math.max(0, s.deadline - Date.now()),
@@ -179,11 +170,15 @@ export function AttendanceSession({
       )}
       {live && s.manager && (
         <Card>
-          {code && codeGeneration === s.generation && (
+          {s.code ? (
             <>
               <Heading>{t('Attendance code')}</Heading>
-              <Heading>{code}</Heading>
+              <Heading>{s.code}</Heading>
             </>
+          ) : (
+            <Notice
+              text={t('Replace the code once to show it after a refresh.')}
+            />
           )}
           <Button
             title={t('Generate replacement code')}
@@ -337,18 +332,15 @@ export function AttendanceSession({
           void act.run(async () => {
             try {
               if (control === 'rotate' && s.generation !== undefined) {
-                const next = await attendance('attendance_rotate', {
+                await attendance('attendance_rotate', {
                   p_id: id,
                   p_generation: s.generation,
                 });
-                setCode(next);
-                setCodeGeneration(s.generation + 1);
               } else if (control === 'close') {
                 await attendance('attendance_control', {
                   p_id: id,
                   p_action: 'close',
                 });
-                setCode('');
               }
             } finally {
               setControl('');

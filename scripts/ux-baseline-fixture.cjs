@@ -46,6 +46,12 @@ async function createFixture() {
         'utf8',
       ),
     );
+    await db.exec(
+      await readFile(
+        require.resolve('../supabase/migrations/20261212103751_attendance_recovery_and_exemption.sql'),
+        'utf8',
+      ),
+    );
     await db.query(
       "update platform_roles set role='super_admin' where user_id=$1",
       [admin],
@@ -117,21 +123,21 @@ async function createFixture() {
       member: [],
       groupLeader: [],
       admin: [],
-      teach: [['Big class', 3]],
+      teach: [['Big class', 2]],
       president: [
-        ['Big class', 3],
-        ['Falcons', 2],
+        ['Big class', 2],
+        ['Falcons', 1],
       ],
       vice_president: [
-        ['Big class', 3],
-        ['Falcons', 2],
+        ['Big class', 2],
+        ['Falcons', 1],
       ],
       noMembership: [],
       suspended: [],
     });
     const checkInCode = await value(
       teacher,
-      "attendance_open($1,$2,'Workshop',10,2)",
+      "attendance_open($1,$2,'Workshop',10,1)",
       [attendanceSession, group],
     );
     await value(
@@ -235,6 +241,30 @@ async function createFixture() {
           params.p_page,
           params.p_preview,
         ]);
+      },
+      attendanceRecovery(name, params, role) {
+        const actor =
+          role === 'super_admin'
+            ? teacher
+            : role === 'admin'
+              ? secondAdmin
+              : alice;
+        if (name === 'attendance_scopes')
+          return as(actor, 'select * from attendance_scopes()');
+        if (name === 'attendance_open')
+          return value(actor, 'attendance_open($1,$2,$3,$4,$5)', [
+            params.p_id,
+            params.p_group,
+            params.p_title,
+            params.p_minutes,
+            params.p_expected,
+          ]);
+        if (name === 'attendance_rotate')
+          return value(actor, 'attendance_rotate($1,$2)', [
+            params.p_id,
+            params.p_generation,
+          ]);
+        return value(actor, 'attendance_panel($1)', [params.p_id]);
       },
       navigationRead: (name, params) => {
         if (name === 'group_workspace')

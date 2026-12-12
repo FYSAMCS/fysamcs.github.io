@@ -1,5 +1,11 @@
 # Development progress
 
+## Attendance code recovery and staff exemption release
+
+Production migration `20261212103751_attendance_recovery_and_exemption.sql` is applied. Before and after, production retained 3 sessions and 6 attendance records. Verified administrator exemption and that the private code function has no authenticated or anonymous direct access.
+
+The release candidate passed 172 automated tests, the Pages export and 18 desktop Chromium screen checks. The browser also verified that creating a session opens a stable URL, an authorized manager can reload the original and rotated codes, and an ordinary Admin sees neither a student input nor the management code.
+
 ## Static Beta Tester badge release
 
 The shared position renderer now shows the existing Beta Tester position as a static mint, lilac and cyan badge in both languages. No migration or assignment changes. The production-based release candidate passed 171 automated tests, the Pages export and 18 desktop Chromium screen checks. Browser checks verified the rendered gradient and zero badge animations.
