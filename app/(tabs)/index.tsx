@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import { Today } from '../../src/features/home/today';
 import { PositionLabels } from '../../src/components/position-labels';
 import { useMemberPositions } from '../../src/features/club/positions';
@@ -34,11 +35,11 @@ export default function Home() {
   );
   const legacyHome = process.env.EXPO_PUBLIC_HOME_V2 === '1';
   const name = identity ? profileName(identity.profile, language) : '';
-  if (sessionLoading)
+  if (sessionLoading || (session && !recovery && loading))
     return (
-      <Screen title={t('Welcome to your club')}>
+      <View style={{ padding: 16 }}>
         <Loading />
-      </Screen>
+      </View>
     );
   if (recovery) return <Redirect href="/recover" />;
   if (!session) return <Redirect href="/sign-in" />;
@@ -79,9 +80,7 @@ export default function Home() {
       title={t(identity?.member ? 'Today' : 'Club membership')}
       subtitle={identity?.member ? identity.clubName : undefined}
     >
-      {loading ? (
-        <Loading />
-      ) : error ? (
+      {error ? (
         <>
           <Notice error text={error} />
           <Button title={t('Retry')} onPress={() => void reload()} />

@@ -680,3 +680,7 @@ Reviewed entry, Today, lists, review and calendar in Chromium. The first axe pas
 ### Campus desk · T11 · regression and recovery
 
 Full check passed (123 + 5 Jest tests, 48 isolated DB tests). Android and iOS bundles exported. Subpath coverage passed 127 checks. The first rollback failed because an obsolete test expected an active submission. Seeded historical data only in disposable PGlite and tested the real retired redirect. All 15 root phone checks and the rollback to 9a711f5 passed. Desktop light and dark passed with a deliberate task 503 and retry, visible updates and explicit group authorization. Changed browser scripts passed eslint and formatting. First home traces show header and personal queue movement, under investigation.
+
+### Campus desk · T11 · stabilize the initial member view
+
+The browser trace attributed layout movement to mounting the header and rendering interim membership and queue states. Reserve the header, show neutral loading while identity resolves and use one placeholder plus compact status for partial arrivals. Typecheck, lint and local Pages export passed. In five cold and five warm 390 px home traces, median layout shift fell from 0.2198 to 0.0025. Warm LCP increased from 612 to 920 ms as the largest element changed from the welcome heading to the task due line. The synthetic task appeared by the lab readiness sample sooner (1377 to 1256 ms). Final browser, DB and archive checks follow.

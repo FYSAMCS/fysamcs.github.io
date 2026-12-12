@@ -5,6 +5,7 @@ import {
   Body,
   Button,
   Heading,
+  Loading,
   NavigationRow,
   RowList,
   ListItem,
@@ -134,20 +135,43 @@ function PersonalWork({ review }: { review: boolean }) {
           href: routeHref('attendance-session', { id: item.id }),
         })),
     );
-  const lead =
-    sessions?.[0] ?? (sessions || checkIn.error ? mine?.[0] : undefined);
+  // Reserve the primary region until either queue is actionable. Keep the
+  // other sections interactive and let a waiting check-in take precedence.
+  if (
+    !sessions?.length &&
+    !mine?.length &&
+    !tasks.error &&
+    !checkIn.error &&
+    (!sessions || !mine)
+  )
+    return (
+      <View testID="personal-work" style={{ minHeight: 470 }}>
+        <Loading />
+      </View>
+    );
+  const lead = sessions?.[0] ?? mine?.[0];
   const remaining = [...(sessions ?? []), ...(mine ?? [])].filter(
     (action) => action !== lead,
   );
+  const queueState = (
+    error: string | undefined,
+    retry: () => void,
+    label: string,
+  ) =>
+    error ? (
+      <FetchState error={error} retry={retry} />
+    ) : (
+      <View accessibilityLiveRegion="polite">
+        <Body>{label}</Body>
+      </View>
+    );
   const idle = sessions?.length === 0 && mine?.length === 0;
   return (
     <View testID="personal-work" style={{ gap: 16 }}>
       {lead && <PrimaryAction action={lead} />}
-      {!sessions ? (
-        <FetchState error={checkIn.error} retry={checkIn.refresh} />
-      ) : (
-        !sessions.length && <Body>{t('No check-in open.')}</Body>
-      )}
+      {!sessions
+        ? queueState(checkIn.error, checkIn.refresh, t('Checking attendance…'))
+        : !sessions.length && <Body>{t('No check-in open.')}</Body>}
       {idle && (
         <Button
           icon="book"
@@ -156,13 +180,11 @@ function PersonalWork({ review }: { review: boolean }) {
         />
       )}
       <Heading>{t('Personal tasks')}</Heading>
-      {!mine ? (
-        <FetchState error={tasks.error} retry={tasks.refresh} />
-      ) : (
-        !mine.length && (
-          <Body>{t('No open personal tasks in this preview.')}</Body>
-        )
-      )}
+      {!mine
+        ? queueState(tasks.error, tasks.refresh, t('Loading personal tasks…'))
+        : !mine.length && (
+            <Body>{t('No open personal tasks in this preview.')}</Body>
+          )}
       {remaining.length > 0 && (
         <RowList>
           {remaining.slice(0, 3).map((action) => (

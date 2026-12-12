@@ -29,6 +29,7 @@ import { ShellContext, legacyShell } from './layouts/layout-context';
 import { workNavigation } from './work-navigation';
 import { LegacyAppShell } from './legacy-app-shell';
 
+const headerHeight = 60;
 const primary = workNavigation.map((entry) => entry.id);
 const desktopTools = [
   ...primary,
@@ -79,7 +80,7 @@ function skipToMain() {
 function ResponsiveShell({ children }: PropsWithChildren) {
   const { width, fontScale, height } = useWindowDimensions();
   const [menu, setMenu] = useState(false);
-  const { session, recovery } = useSession();
+  const { session, recovery, loading: restoring } = useSession();
   const { identity } = useIdentity();
   const pathname = usePathname();
   const { section } = useGlobalSearchParams();
@@ -290,6 +291,9 @@ function ResponsiveShell({ children }: PropsWithChildren) {
           </SafeAreaView>
         )}
         <View key="content" style={{ flex: 1, minWidth: 0 }}>
+          {restoring && !active && current === 'home' && (
+            <View aria-hidden style={{ height: headerHeight + 1 }} />
+          )}
           {active && (
             <SafeAreaView
               key="header"
@@ -305,7 +309,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  minHeight: 60,
+                  minHeight: headerHeight,
                   flexWrap: 'wrap',
                 }}
               >
