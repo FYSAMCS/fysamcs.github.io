@@ -648,3 +648,7 @@ Shared entry frame and sign-in now show operator, purpose and approval sequence.
 ### Campus desk · T04 · A03–05
 
 Shared field state keeps localized input problems separate from service failures and moves focus to the invalid control. Registration now resumes from email alone. Password recovery and code submission retain their original auth methods. TypeScript, 46 targeted native/validation tests and 5 web tests passed after isolating CSS from Jest. The intercepted Chromium flow verified titles with Back, localized entry, first-error focus and association, pasted school address and zero auth calls on invalid inputs or resume at 360 and 1440.
+
+### Campus desk · T05 · H01
+
+The home selector filters and sorts the complete authorized response before clipping to three. Two regression tests pass for task 21, cancellation, completion, ownership and ordering. The API orders a bounded page by descending due date. The preview cannot promise the globally earliest task without a separate backend contract. Keep the qualified empty state and full board link.

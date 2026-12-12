@@ -20,7 +20,7 @@ import { attendance, useAttendanceRead } from '../attendance/api';
 import { useToolBoard } from '../club-tools/api';
 import { FetchState } from '../../components/form-controls';
 import { useFocusedQuery } from '../focused-query';
-import { taskAction, orderActions, type HomeAction } from './actions';
+import { personalTasks, orderActions, type HomeAction } from './actions';
 
 const maxPreview = 4;
 
@@ -118,9 +118,7 @@ function ClubActions() {
     useCallback(() => attendance('attendance_list'), []),
     30000,
   );
-  const myTasks = tasks.data?.items
-    .slice(0, 20)
-    .filter((item) => item.mine && !item.completed_at && !item.cancelled);
+  const myTasks = tasks.data && personalTasks(tasks.data.items);
   const checkIns = checkIn.data
     ?.filter((item) => item.personal === 'Waiting')
     .map((item): HomeAction => ({
@@ -150,7 +148,7 @@ function ClubActions() {
       </Queue>
       <Queue
         title="Committee tasks"
-        rows={myTasks && orderActions(myTasks.map(taskAction))}
+        rows={myTasks}
         error={tasks.error}
         retry={tasks.refresh}
         delay={theme.motion.stagger}
