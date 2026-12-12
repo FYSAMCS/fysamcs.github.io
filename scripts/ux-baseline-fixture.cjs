@@ -400,6 +400,7 @@ async function createFixture() {
 
 module.exports = {
   createFixture,
+  group,
   announcementId,
   communityEvent,
   committeeTask,

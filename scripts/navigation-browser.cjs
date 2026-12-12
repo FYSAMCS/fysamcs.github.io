@@ -75,9 +75,9 @@ function navigationBrowser({ page, origin, basePath, email }) {
     },
     async persistedSession(controls) {
       await page.goto(site + '/');
-      await heading('Welcome back, Alex Tan!').waitFor();
+      await heading('Today').waitFor();
       await page.reload();
-      await heading('Welcome back, Alex Tan!').waitFor();
+      await heading('Today').waitFor();
       await wait('/');
       await page.goto(site + '/profile/');
       await heading('Alex Tan').waitFor();
@@ -443,13 +443,9 @@ function navigationBrowser({ page, origin, basePath, email }) {
       await page.getByLabel('Password', { exact: true }).fill('Example123');
       await button('Sign in').click();
       await wait('/');
-      await page
-        .getByText('Welcome back, Second account!', { exact: true })
-        .waitFor();
+      await page.getByText('Second account', { exact: true }).waitFor();
       assert.equal(
-        await page
-          .getByText('Welcome back, Alex Tan!', { exact: true })
-          .count(),
+        await page.getByText('Alex Tan', { exact: true }).count(),
         0,
       );
       return true;

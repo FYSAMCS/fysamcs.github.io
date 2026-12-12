@@ -92,8 +92,8 @@ test('member home shows actual identity and a confirmed empty queue without mana
       <Home />
     </QueryContext.Provider>,
   );
-  expect(screen.getByText('Welcome back, Alex Tan!')).toBeTruthy();
-  expect(screen.getByText('S2')).toBeTruthy();
+  expect(screen.getByText('Today')).toBeTruthy();
+  expect(screen.getByText(/Your class · S2/)).toBeTruthy();
   expect(await screen.findByText('Group practice')).toBeTruthy();
   expect(screen.queryByText('56')).toBeNull();
   expect(

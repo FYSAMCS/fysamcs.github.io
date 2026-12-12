@@ -874,9 +874,7 @@ async function main() {
             .filter({ visible: true })
             .fill('Example123');
           await click('Sign in');
-          await page
-            .getByText('Welcome back, Alex Tan!', { exact: true })
-            .waitFor();
+          await page.getByText('Today', { exact: true }).waitFor();
         };
         await signInFixture();
         await page
@@ -896,6 +894,13 @@ async function main() {
             .waitFor();
         }
         await snapshot('home');
+        if (
+          size.name === 'desktop' &&
+          scheme === 'light' &&
+          fixture &&
+          !process.env.VISUAL_ROLLBACK
+        )
+          await require('./home-browser.cjs').checkHome(page);
         assert.equal(
           await page
             .getByRole('button', { name: 'Credits', exact: true })
@@ -982,7 +987,7 @@ async function main() {
           await page.goBack();
           await page
             .getByRole('heading', {
-              name: 'Welcome back, Alex Tan!',
+              name: 'Today',
               exact: true,
             })
             .waitFor();
@@ -1230,7 +1235,7 @@ async function main() {
           page.waitForURL(
             (url) => url.pathname.replace(/\/$/, '') === basePath + pathname,
           );
-        const homeScreen = screenWithHeading('Welcome back, Alex Tan!');
+        const homeScreen = screenWithHeading('Today');
         for (const [button, pathname, title, content] of [
           ['Attendance', '/attendance', 'Attendance', 'Open now'],
           [
@@ -1239,7 +1244,8 @@ async function main() {
             'Announcements',
             'No announcements on this page.',
           ],
-          ['Your club calendar', '/events', 'Club events'],
+          ['Club events', '/events', 'Club events'],
+          ['Your club calendar', '/calendar', 'Calendar'],
         ]) {
           await homeScreen
             .getByRole('link', { name: button, exact: true })

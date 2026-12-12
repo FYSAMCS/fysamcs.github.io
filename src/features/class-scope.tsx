@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+import { useTheme } from '../theme/provider';
 import { loadGroups } from './groups/api';
 import { findFeedItem } from './community-pages';
 import { useCallback } from 'react';
@@ -9,22 +11,52 @@ export function ClassScope({
   value,
   change,
   groups = [],
+  compact = false,
 }: {
   value: string;
   change: (s: string) => void;
+  compact?: boolean;
   groups?: { id: string; name: string }[];
 }) {
   const { t } = useLanguage();
+  const { theme } = useTheme();
+  const items = [
+    ['all', t('All classes')],
+    ['big', t('Big class')],
+    ['mine', t('My group')],
+    ...groups.map((g) => [g.id, g.name] as const),
+  ] as const;
+  if (compact && Platform.OS === 'web')
+    return (
+      <select
+        aria-label={t('Class scope')}
+        value={value}
+        onChange={(event) => change(event.currentTarget.value)}
+        style={{
+          width: '100%',
+          minHeight: 44,
+          paddingInline: 12,
+          fontFamily: theme.font,
+          fontSize: 16,
+          borderRadius: theme.componentRadii.control,
+          border: '1px solid ' + theme.color.borderControl,
+          backgroundColor: theme.color.surface,
+          color: theme.color.text,
+        }}
+      >
+        {items.map(([id, label]) => (
+          <option key={id} value={id}>
+            {label}
+          </option>
+        ))}
+      </select>
+    );
   return (
     <Choices
+      label={t('Class scope')}
       value={value}
       onChange={change}
-      items={[
-        ['all', t('All classes')],
-        ['big', t('Big class')],
-        ['mine', t('My group')],
-        ...groups.map((g) => [g.id, g.name] as const),
-      ]}
+      items={items}
     />
   );
 }
@@ -54,22 +86,25 @@ export type ClassEvent = {
 };
 export function useEvents(scope: string, day = '', page = 0, preview = false) {
   return useFocusedQuery(
-    useCallback(async () => {
-      let after: string | null = null,
-        before: string | null = null;
-      if (day) {
-        const time = Date.parse(day + 'T00:00:00+08:00');
-        if (
-          !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
-          !Number.isFinite(time) ||
-          new Date(time + 28800000).toISOString().slice(0, 10) !== day
-        )
-          throw Error('Enter a valid date.');
-        after = new Date(time).toISOString();
-        before = new Date(time + 86400000).toISOString();
-      }
-      return eventPage(scope, after, before, page, preview);
-    }, [scope, day, page, preview]),
+    useCallback(
+      async (signal: AbortSignal) => {
+        let after: string | null = null,
+          before: string | null = null;
+        if (day) {
+          const time = Date.parse(day + 'T00:00:00+08:00');
+          if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+            !Number.isFinite(time) ||
+            new Date(time + 28800000).toISOString().slice(0, 10) !== day
+          )
+            throw Error('Enter a valid date.');
+          after = new Date(time).toISOString();
+          before = new Date(time + 86400000).toISOString();
+        }
+        return eventPage(scope, after, before, page, preview, signal);
+      },
+      [scope, day, page, preview],
+    ),
   );
 }
 

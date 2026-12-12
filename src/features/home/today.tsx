@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { Text, View } from 'react-native';
 import {
-  Card,
   Body,
+  Button,
   Heading,
   NavigationRow,
   RowList,
   ListItem,
 } from '../../components/ui';
-import { MonthCalendar } from '../../components/month-calendar';
+import { useContentWidth } from '../../components/layouts/layout-context';
 import { routeHref } from '../../navigation/routes';
 import { useTheme } from '../../theme/provider';
 import { useLanguage } from '../../locales/provider';
@@ -22,226 +23,295 @@ import { FetchState } from '../../components/form-controls';
 import { useFocusedQuery } from '../focused-query';
 import { personalTasks, orderActions, type HomeAction } from './actions';
 
-const maxPreview = 4;
-
-function Queue({
-  title,
-  rows,
-  empty,
-  delay,
-  error,
-  retry,
-  updating,
-  children,
-}: {
-  title: string;
-  rows?: HomeAction[];
-  empty: string;
-  delay?: number;
-  error?: string;
-  updating?: boolean;
-  retry: () => void;
-  children?: React.ReactNode;
-}) {
-  const { t, dueLabel } = useLanguage();
-  return (
-    <Card delay={delay}>
-      <Heading>{t(title)}</Heading>
-      {error || !rows ? <FetchState error={error} retry={retry} /> : null}
-      {updating && rows && <Body>{t('Updating…')}</Body>}
-      {rows?.length ? (
-        <RowList>
-          {rows.slice(0, maxPreview).map((row) => (
-            <ListItem key={row.key}>
-              <NavigationRow
-                title={row.title}
-                action={t(row.label)}
-                icon={row.icon}
-                subtitle={[row.group, dueLabel(row.at)]
-                  .filter(Boolean)
-                  .join(' · ')}
-                href={row.href}
-              />
-            </ListItem>
-          ))}
-        </RowList>
-      ) : rows && !error ? (
-        <Body>{t(empty)}</Body>
-      ) : null}
-      {children}
-    </Card>
-  );
-}
-
 function Reviews() {
   const { t } = useLanguage();
   const applications = useFocusedQuery(
     useCallback(async (signal: AbortSignal) => {
-      const { data, error } = await client()
+      const { data, count, error } = await client()
         .from('membership_applications')
-        .select('id')
+        .select('id', { count: 'exact' })
         .eq('status', 'pending')
         .limit(1)
         .abortSignal(signal);
       if (error) throw error;
-      return Boolean(data?.length);
+      return { count, waiting: Boolean(data?.length) };
     }, []),
   );
+  const state = applications.data;
   return (
-    <Card>
-      <Heading>{t('Membership review')}</Heading>
-      {applications.data === undefined ? (
+    <View>
+      {!state && (
         <FetchState error={applications.error} retry={applications.refresh} />
-      ) : (
-        <Body>
-          {t(
-            applications.data
-              ? 'Applications are waiting for review.'
-              : 'No pending membership applications.',
-          )}
-        </Body>
       )}
       <NavigationRow
         icon="shield"
         title={t('Review membership applications')}
+        subtitle={
+          state &&
+          (state.count != null
+            ? t('Pending applications · {count}').replace(
+                '{count}',
+                String(state.count),
+              )
+            : t(
+                state.waiting
+                  ? 'Applications are waiting for review.'
+                  : 'No pending membership applications.',
+              ))
+        }
         onPress={() => router.push('/administration')}
       />
-    </Card>
+    </View>
   );
 }
 
-function ClubActions() {
-  const { t } = useLanguage();
+function PrimaryAction({ action }: { action: HomeAction }) {
   const { theme } = useTheme();
+  const { t, dueLabel } = useLanguage();
+  const checkIn = action.icon === 'attendance';
+  return (
+    <View
+      style={{
+        padding: 24,
+        gap: 12,
+        backgroundColor: theme.color.subtle,
+        borderRadius: theme.componentRadii.panel,
+      }}
+    >
+      <Text
+        style={{
+          fontFamily: theme.font,
+          fontSize: 16,
+          fontWeight: '600',
+          color: theme.color.primaryDark,
+        }}
+      >
+        {t(checkIn ? 'Attendance open' : 'Next personal task')}
+      </Text>
+      <Heading>{action.title}</Heading>
+      <Body>
+        {[
+          action.group,
+          t(checkIn ? 'Check-in ends · {date}' : 'Due · {date}').replace(
+            '{date}',
+            dueLabel(action.at),
+          ),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </Body>
+      <Button
+        title={t(action.label)}
+        icon={action.icon}
+        fullWidth={useContentWidth() < 600}
+        onPress={() => router.push(action.href)}
+      />
+    </View>
+  );
+}
+
+function PersonalWork({ review }: { review: boolean }) {
+  const { t, dueLabel } = useLanguage();
   const tasks = useToolBoard('tasks');
   const checkIn = useAttendanceRead(
     useCallback(() => attendance('attendance_list'), []),
     30000,
   );
-  const myTasks = tasks.data && personalTasks(tasks.data.items);
-  const checkIns = checkIn.data
-    ?.filter((item) => item.personal === 'Waiting')
-    .map((item): HomeAction => ({
-      key: 'check-in' + item.id,
-      title: item.title,
-      icon: 'attendance',
-      label: 'Check in',
-      at: item.ends,
-      group: item.group_name,
-      href: routeHref('attendance-session', { id: item.id }),
-    }));
+  const mine = tasks.data && personalTasks(tasks.data.items);
+  // The live RPC uses server time. Null personal status includes exempt staff.
+  const sessions =
+    checkIn.data &&
+    orderActions(
+      checkIn.data
+        .filter((item) => item.personal === 'Waiting')
+        .map((item): HomeAction => ({
+          key: 'check-in' + item.id,
+          title: item.title,
+          icon: 'attendance',
+          label: 'Open check-in',
+          at: item.ends,
+          group: item.group_name ?? t('Big class'),
+          href: routeHref('attendance-session', { id: item.id }),
+        })),
+    );
+  const lead =
+    sessions?.[0] ?? (sessions || checkIn.error ? mine?.[0] : undefined);
+  const remaining = [...(sessions ?? []), ...(mine ?? [])].filter(
+    (action) => action !== lead,
+  );
+  const idle = sessions?.length === 0 && mine?.length === 0;
   return (
-    <>
-      <Queue
-        title="Attendance check-in"
-        rows={checkIns && orderActions(checkIns)}
-        error={checkIn.error}
-        retry={checkIn.refresh}
-        delay={0}
-        empty="No check-in open."
-      >
-        <NavigationRow
-          icon="attendance"
-          title={t('Attendance')}
-          href={routeHref('attendance')}
+    <View testID="personal-work" style={{ gap: 16 }}>
+      {lead && <PrimaryAction action={lead} />}
+      {!sessions ? (
+        <FetchState error={checkIn.error} retry={checkIn.refresh} />
+      ) : (
+        !sessions.length && <Body>{t('No check-in open.')}</Body>
+      )}
+      {idle && (
+        <Button
+          icon="book"
+          title={t('Browse resources')}
+          onPress={() => router.push('/resources')}
         />
-      </Queue>
-      <Queue
-        title="Committee tasks"
-        rows={myTasks}
-        error={tasks.error}
-        retry={tasks.refresh}
-        delay={theme.motion.stagger}
-        empty="No open personal tasks in this preview."
-      >
+      )}
+      <Heading>{t('Personal tasks')}</Heading>
+      {!mine ? (
+        <FetchState error={tasks.error} retry={tasks.refresh} />
+      ) : (
+        !mine.length && (
+          <Body>{t('No open personal tasks in this preview.')}</Body>
+        )
+      )}
+      {remaining.length > 0 && (
+        <RowList>
+          {remaining.slice(0, 3).map((action) => (
+            <ListItem key={action.key}>
+              <NavigationRow
+                icon={action.icon}
+                title={action.title}
+                subtitle={[action.group, dueLabel(action.at)]
+                  .filter(Boolean)
+                  .join(' · ')}
+                href={action.href}
+              />
+            </ListItem>
+          ))}
+        </RowList>
+      )}
+      <View>
         <NavigationRow
           icon="book"
           title={t('Committee tasks')}
           href={routeHref('club-tools', { section: 'tasks' })}
         />
-      </Queue>
-      {tasks.data?.manage && (
-        <Card>
-          <Heading>{t('Committee management')}</Heading>
+        <NavigationRow
+          icon="attendance"
+          title={t('Attendance')}
+          href={routeHref('attendance', { view: 'now' })}
+        />
+        {!idle && (
           <NavigationRow
             icon="book"
-            title={t('Manage committee tasks')}
-            href={routeHref('club-tools', { section: 'tasks' })}
+            title={t('Resources')}
+            href={routeHref('resources')}
           />
-          <NavigationRow
-            icon="announcement"
-            title={t('Polls & surveys')}
-            href={routeHref('club-tools', { section: 'polls' })}
-          />
-        </Card>
+        )}
+        {review && <Reviews />}
+        {tasks.data?.manage && (
+          <>
+            <NavigationRow
+              icon="book"
+              title={t('Manage committee tasks')}
+              href={routeHref('club-tools', { section: 'tasks' })}
+            />
+            <NavigationRow
+              icon="announcement"
+              title={t('Polls & surveys')}
+              href={routeHref('club-tools', { section: 'polls' })}
+            />
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function Updates({ canChooseGroup }: { canChooseGroup: boolean }) {
+  const { t, dueLabel } = useLanguage();
+  const [scope, setScope] = useState('all');
+  const groups = useClassGroups(canChooseGroup);
+  const announcements = useAnnouncements(0, true, scope);
+  const events = useEvents(scope, '', 0, true);
+  const upcoming = events.data?.filter((event) => !event.cancelled).slice(0, 3);
+  const notices = announcements.data?.items.slice(0, 3);
+  return (
+    <View testID="club-updates" style={{ gap: 12 }}>
+      <Heading>{t('Club updates')}</Heading>
+      <ClassScope
+        value={scope}
+        change={setScope}
+        groups={groups.data}
+        compact
+      />
+      {groups.error && (
+        <FetchState error={groups.error} retry={groups.refresh} />
       )}
-    </>
+      {!notices ? (
+        <FetchState error={announcements.error} retry={announcements.refresh} />
+      ) : notices.length ? (
+        notices.map((item) => (
+          <NavigationRow
+            key={item.id}
+            icon="announcement"
+            title={item.title}
+            subtitle={item.group_name ?? t('Big class')}
+            href={routeHref('announcements', { id: item.id, scope })}
+          />
+        ))
+      ) : (
+        <Body>{t('No announcements yet.')}</Body>
+      )}
+      <NavigationRow
+        icon="announcement"
+        title={t('Club announcements')}
+        href={routeHref('announcements', { scope })}
+      />
+      <Heading>{t('Upcoming agenda')}</Heading>
+      {!upcoming ? (
+        <FetchState error={events.error} retry={events.refresh} />
+      ) : upcoming.length ? (
+        upcoming.map((event) => (
+          <NavigationRow
+            key={event.id}
+            icon="calendar"
+            title={event.title}
+            subtitle={[dueLabel(event.starts_at), event.location]
+              .filter(Boolean)
+              .join(' · ')}
+            href={routeHref('events', { id: event.id, scope })}
+          />
+        ))
+      ) : (
+        <Body>{t('No upcoming events.')}</Body>
+      )}
+      <NavigationRow
+        icon="calendar"
+        title={t('Club events')}
+        href={routeHref('events', { scope })}
+      />
+      <NavigationRow
+        icon="calendar"
+        title={t('Your club calendar')}
+        href={routeHref('calendar', { scope })}
+      />
+    </View>
   );
 }
 
 export function Today({ identity }: { identity: Identity }) {
-  const { t, dueLabel } = useLanguage();
+  const split = useContentWidth() >= 900;
   const { theme } = useTheme();
-  const [scope, setScope] = useState('all');
-  const groups = useClassGroups(identity.role === 'super_admin');
-  const announcements = useAnnouncements(0, true, scope);
-  const events = useEvents(scope);
-  const upcoming = events.data?.filter((event) => !event.cancelled).slice(0, 3);
   return (
-    <>
-      <ClassScope value={scope} change={setScope} groups={groups.data} />
-      {identity.role !== 'member' && <Reviews />}
-      <ClubActions />
-      <Card delay={theme.motion.stagger * 2}>
-        <Heading>{t('Announcements')}</Heading>
-        {!announcements.data ? (
-          <FetchState
-            error={announcements.error}
-            retry={announcements.refresh}
-          />
-        ) : announcements.data.items.length ? (
-          announcements.data.items.map((item) => (
-            <NavigationRow
-              key={item.id}
-              icon="announcement"
-              title={item.title}
-              href={routeHref('announcements', { id: item.id, scope })}
-            />
-          ))
-        ) : (
-          <Body>{t('No announcements yet.')}</Body>
-        )}
-        <NavigationRow
-          icon="announcement"
-          title={t('Club announcements')}
-          href={routeHref('announcements', { scope })}
-        />
-      </Card>
-      <Card delay={theme.motion.stagger * 3}>
-        <Heading>{t('Upcoming agenda')}</Heading>
-        {!events.data ? (
-          <FetchState error={events.error} retry={events.refresh} />
-        ) : upcoming?.length ? (
-          upcoming.map((event) => (
-            <Body key={event.id}>
-              {event.title} · {dueLabel(event.starts_at)}
-            </Body>
-          ))
-        ) : (
-          <Body>{t('No upcoming events.')}</Body>
-        )}
-        <NavigationRow
-          icon="book"
-          title={t('Resources')}
-          href={routeHref('resources')}
-        />
-        <NavigationRow
-          icon="calendar"
-          title={t('Your club calendar')}
-          href={routeHref('events', { scope })}
-        />
-      </Card>
-      <MonthCalendar scope={scope} />
-    </>
+    <View
+      style={{ flexDirection: split ? 'row' : 'column', gap: split ? 24 : 32 }}
+    >
+      <View style={split && { flex: 2, minWidth: 0 }}>
+        <PersonalWork review={identity.role !== 'member'} />
+      </View>
+      <View
+        style={
+          split && {
+            flex: 1,
+            minWidth: 280,
+            borderLeftWidth: 1,
+            borderColor: theme.color.border,
+            paddingLeft: 24,
+          }
+        }
+      >
+        <Updates canChooseGroup={identity.role === 'super_admin'} />
+      </View>
+    </View>
   );
 }

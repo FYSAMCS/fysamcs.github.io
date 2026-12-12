@@ -652,3 +652,7 @@ Shared field state keeps localized input problems separate from service failures
 ### Campus desk · T05 · H01
 
 The home selector filters and sorts the complete authorized response before clipping to three. Two regression tests pass for task 21, cancellation, completion, ownership and ordering. The API orders a bounded page by descending due date. The preview cannot promise the globally earliest task without a separate backend contract. Keep the qualified empty state and full board link.
+
+### Campus desk · T06 · H02–03
+
+Home keeps the legacy flag and identity gate. Today separates personal work from scoped updates, promotes a waiting check-in, otherwise a personal task or resources, and replaces the eager month query with a scoped calendar link. The event RPC already supports three non-cancelled previews. Staff counts use the authorized pending review query with exact count metadata. TypeScript and six role/home tests passed. Chromium checked the personal preview, all/big/mine scopes, three-item limits, full list and Back. Group scope and final visual review follow.

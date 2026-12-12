@@ -1,5 +1,16 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  Today: '今天',
+  'Club updates': '学会动态',
+  'Class scope': '班级范围',
+  'Personal tasks': '个人任务',
+  'Next personal task': '下一项个人任务',
+  'Attendance open': '签到进行中',
+  'Open check-in': '打开签到',
+  'Check-in ends · {date}': '签到截止 · {date}',
+  'Due · {date}': '截止 · {date}',
+  'Pending applications · {count}': '待审申请 · {count}',
+  'Browse resources': '浏览资源',
   'Enter the part before @ or paste your full school email.':
     '输入 @ 前的部分，或粘贴完整学校邮箱。',
   'Step {step} of 2': '第 {step} 步，共 2 步',

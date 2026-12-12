@@ -76,13 +76,9 @@ export default function Home() {
       dashboard
       size="workspace"
       header={<ClubHeader identity={identity} />}
-      title={
-        name
-          ? t('Welcome back, {name}!').replace('{name}', name)
-          : t('Welcome to your club')
-      }
+      title={t(identity?.member ? 'Today' : 'Club membership')}
+      subtitle={identity?.member ? identity.clubName : undefined}
     >
-      <PositionLabels positions={positions.data ?? []} />
       {loading ? (
         <Loading />
       ) : error ? (
@@ -123,6 +119,8 @@ export default function Home() {
                   />
                 )}
 
+                <Heading>{name}</Heading>
+                <PositionLabels positions={positions.data ?? []} />
                 <IdentityStats identity={identity} />
                 <Card>
                   <Heading>{t('Your community')}</Heading>

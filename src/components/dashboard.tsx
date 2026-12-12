@@ -132,55 +132,40 @@ export function ClubHeader({
 export function IdentityStats({ identity }: { identity: Identity }) {
   const { t } = useLanguage();
   const { theme } = useTheme();
-  const items = [
-    {
-      icon: 'shield' as const,
-      value: identity.member
-        ? t('Active')
-        : identity.application === 'pending'
-          ? t('In review')
-          : t('Not joined'),
-      label: t('Membership'),
-      tint: theme.color.subtle,
-      ink: theme.color.primary,
-    },
-    {
-      icon: 'user' as const,
-      value: identity.profile.class_name || 'Not set',
-      label: t('Your class'),
-      tint: theme.color.lavender,
-      ink: theme.color.violet,
-    },
-    {
-      icon: 'members' as const,
-      value:
-        identity.role === 'super_admin'
-          ? t(officeLabel(identity.office))
-          : identity.role === 'admin'
-            ? t('Admin')
-            : t('Member'),
-      label: t('Your role'),
-      tint: theme.color.peach,
-      ink: theme.color.amber,
-    },
-  ];
-  const styles = makeStyles(theme);
+  const role =
+    identity.role === 'super_admin'
+      ? officeLabel(identity.office)
+      : identity.role === 'admin'
+        ? 'Admin'
+        : 'Member';
   return (
-    <View style={styles.stats}>
-      {items.map((item, index) => (
-        <Card
-          key={item.label}
-          delay={index * theme.motion.stagger}
-          style={[
-            styles.stat,
-            { backgroundColor: item.tint, borderColor: item.tint },
-          ]}
-        >
-          <Icon name={item.icon} size={20} color={item.ink} />
-          <Text style={styles.statValue}>{item.value}</Text>
-          <Text style={styles.statLabel}>{item.label}</Text>
-        </Card>
-      ))}
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: 16,
+        flexWrap: 'wrap',
+        borderBottomWidth: 1,
+        borderColor: theme.color.border,
+        paddingBottom: 16,
+      }}
+    >
+      <Body>
+        {t('Membership')} ·{' '}
+        {t(
+          identity.member
+            ? 'Active'
+            : identity.application === 'pending'
+              ? 'In review'
+              : 'Not joined',
+        )}
+      </Body>
+      <Body>
+        {t('Your class')} ·{' '}
+        <Text>{identity.profile.class_name || t('Not set')}</Text>
+      </Body>
+      <Body>
+        {t('Your role')} · {t(role)}
+      </Body>
     </View>
   );
 }
@@ -296,28 +281,6 @@ const makeStyles = (theme: Theme) =>
       minHeight: 44,
       justifyContent: 'center',
       alignItems: 'center',
-    },
-    stats: { flexDirection: 'row', gap: 8 },
-    stat: {
-      flex: 1,
-      minWidth: 0,
-      alignItems: 'center',
-      paddingHorizontal: 6,
-      paddingVertical: 12,
-      gap: 6,
-    },
-    statValue: {
-      fontFamily: theme.font,
-      fontSize: 15,
-      fontWeight: '800',
-      textAlign: 'center',
-      color: theme.color.text,
-    },
-    statLabel: {
-      fontFamily: theme.font,
-      fontSize: 12,
-      color: theme.color.muted,
-      textAlign: 'center',
     },
     copy: { flex: 1, gap: 10 },
     overviewCard: { padding: 14, gap: 8 },
