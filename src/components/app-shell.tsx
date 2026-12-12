@@ -21,7 +21,7 @@ import {
 import { useTheme } from '../theme/provider';
 import { ClubHeader } from './dashboard';
 import { Icon } from './icon';
-import { MotionPressable } from './motion';
+import { MotionPressable, NavMarker } from './motion';
 import { ThemePicker } from './theme-picker';
 import { IconButton, LanguageToggle } from './ui';
 import { ShellContext, legacyShell } from './layouts/layout-context';
@@ -161,6 +161,13 @@ function ResponsiveShell({ children }: PropsWithChildren) {
   }
   const activeEntry =
     desktop && current && entries.includes(current) ? current : workspace;
+  const [entryPositions, setEntryPositions] = useState<
+    Partial<Record<RouteId, { y: number; height: number }>>
+  >({});
+  const marker =
+    activeEntry && entries.some((entry) => entry === activeEntry)
+      ? entryPositions[activeEntry as RouteId]
+      : undefined;
   const items = entries.map((id) => {
     const entry = routes[id];
     const selected = activeEntry === id;
@@ -175,6 +182,20 @@ function ResponsiveShell({ children }: PropsWithChildren) {
           accessibilityLabel={t('Go to') + ' ' + t(entry.title)}
           accessibilityState={{ selected }}
           aria-current={selected ? 'page' : undefined}
+          onLayout={
+            !phone
+              ? ({
+                  nativeEvent: {
+                    layout: { y, height },
+                  },
+                }) =>
+                  setEntryPositions((previous) =>
+                    previous[id]?.y === y && previous[id]?.height === height
+                      ? previous
+                      : { ...previous, [id]: { y, height } },
+                  )
+              : undefined
+          }
           style={{
             flex: phone ? 1 : undefined,
             minWidth: 0,
@@ -249,6 +270,12 @@ function ResponsiveShell({ children }: PropsWithChildren) {
             )}
             <ScrollView contentContainerStyle={{ gap: 4, paddingVertical: 8 }}>
               {items}
+              {marker && (
+                <NavMarker
+                  y={marker.y + (marker.height - 24) / 2}
+                  height={24}
+                />
+              )}
               {!rail && <ThemePicker compact />}
             </ScrollView>
           </SafeAreaView>

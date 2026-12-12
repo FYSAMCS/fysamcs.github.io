@@ -826,6 +826,9 @@ export const zh: Readonly<Record<string, string>> = {
   Light: '浅色',
   Dark: '深色',
   'Your MicroHub experience.': '个性化你的 MicroHub。',
+  'Motion effects': '动效',
+  'Follow system': '跟随系统',
+  'Reduce motion': '减少动效',
   'Appearance & language': '外观与语言',
   'Choose your look. System follows your device.':
     '选择浅色或深色外观，也可以跟随设备设置。',
@@ -954,6 +957,14 @@ export const zh: Readonly<Record<string, string>> = {
   'Your notification inbox and push reminders are planned for V1. Notifications are not being delivered by the app yet.':
     '站内通知与推送提醒将在 V1 提供。',
   'Learning resources': '学习资源',
+  'All resources': '全部资源',
+  'My favorites': '我的收藏',
+  'Add to favorites': '收藏',
+  'Remove from favorites': '取消收藏',
+  'No favorites yet.': '你还没有收藏资源。',
+  'No favorites match your search.': '没有符合搜索条件的收藏。',
+  'Browse all resources': '浏览全部资源',
+  'Could not update favorites. Try again.': '无法更新收藏，请重试。',
   'Explore. Learn. Build something new.': '一起探索和学习。',
   'Room for your next big idea': '学会资源库',
   'A shared library for useful links, guides and learning materials is planned for V2. Resource uploads are not available yet.':

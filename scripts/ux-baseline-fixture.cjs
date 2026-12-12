@@ -1,6 +1,7 @@
 // Disposable data and an explicit RPC bridge. Auth HTTP remains synthetic.
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
+const { readFile } = require('node:fs/promises');
 const { Buffer } = require('node:buffer');
 
 const committeeTask = '10000000-0000-4000-8000-00000000000a';
@@ -39,6 +40,12 @@ async function createFixture() {
       ({ name, students }) => [name, Number(students)],
     );
   try {
+    await db.exec(
+      await readFile(
+        require.resolve('../supabase/migrations/20261212042637_resource_favorites.sql'),
+        'utf8',
+      ),
+    );
     await db.query(
       "update platform_roles set role='super_admin' where user_id=$1",
       [admin],
@@ -243,10 +250,39 @@ async function createFixture() {
       roles,
       groupReach: 3,
       library: (inside, body) =>
-        value(inside ? alice : bob, 'resource_library($1,$2,$3)', [
-          body.p_search,
-          body.p_page,
+        body.p_favorites_only === undefined
+          ? value(inside ? alice : bob, 'resource_library($1,$2,$3)', [
+              body.p_search,
+              body.p_page,
+              body.p_id,
+            ])
+          : value(
+              inside ? alice : bob,
+              'resource_library_with_favorites($1,$2,$3,$4)',
+              [body.p_search, body.p_page, body.p_id, body.p_favorites_only],
+            ),
+      async seedFavoritePages() {
+        const ids = Array.from({ length: 20 }, () => randomUUID());
+        await db.transaction(async (tx) => {
+          await tx.query(
+            "insert into learning_resources(id,author_id,title,description,url,updated_at) select id,$2,'Pagination resource','','https://example.org',$3::timestamptz + interval '1 minute' from unnest($1::uuid[]) as id",
+            [ids, teacher, clock],
+          );
+          await tx.query(
+            'insert into resource_favorites(user_id, resource_id) select $2,id from unnest($1::uuid[]) as id',
+            [ids, alice],
+          );
+        });
+        return () =>
+          db.query(
+            'delete from learning_resources where id = any($1::uuid[])',
+            [ids],
+          );
+      },
+      favorite: (inside, body) =>
+        value(inside ? alice : bob, 'resource_set_favorite($1,$2)', [
           body.p_id,
+          body.p_favorite,
         ]),
       download: (inside, body) =>
         value(inside ? alice : bob, 'resource_download($1,$2)', [

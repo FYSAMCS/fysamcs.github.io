@@ -1,4 +1,4 @@
-import { MotionPressable } from './motion';
+import { AnimatedMark, MotionPressable } from './motion';
 import { useTheme } from '../theme/provider';
 import { useLanguage } from '../locales/provider';
 import { View, Text, Platform, type ViewProps } from 'react-native';
@@ -6,11 +6,13 @@ import { Button, Body, Card, Loading, Notice } from './ui';
 export const pageSize = 20;
 export function Choices({
   items,
+  label,
   value,
   onChange,
   disabled = false,
 }: {
   items: readonly (readonly [string, string])[];
+  label?: string;
   value: string;
   onChange: (id: string) => void;
   disabled?: boolean;
@@ -61,6 +63,7 @@ export function Choices({
     <View
       {...keyboard}
       accessibilityRole="radiogroup"
+      accessibilityLabel={label}
       style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
     >
       {items.map(([id, label]) => {
@@ -95,15 +98,19 @@ export function Choices({
               maxWidth: '100%',
             })}
           >
-            <View
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: 8,
-                borderWidth: checked ? 5 : 1.5,
-                borderColor: checked ? theme.color.primary : theme.color.muted,
-              }}
-            />
+            <AnimatedMark active={checked}>
+              <View
+                style={{
+                  width: 16,
+                  height: 16,
+                  borderRadius: 8,
+                  borderWidth: checked ? 5 : 1.5,
+                  borderColor: checked
+                    ? theme.color.primary
+                    : theme.color.muted,
+                }}
+              />
+            </AnimatedMark>
             <Text
               style={{
                 fontFamily: theme.font,

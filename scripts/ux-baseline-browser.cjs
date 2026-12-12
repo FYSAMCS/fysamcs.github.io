@@ -19,6 +19,7 @@ async function checkResource({
   snapshot,
   controls,
   measureFailures,
+  seedFavoritePages,
   identityReads,
   goHome,
 }) {
@@ -26,6 +27,85 @@ async function checkResource({
   const text = (value) => page.getByText(value, { exact: true });
   await button(resourceTitle).waitFor();
   assert.equal(await button('New resource').count(), 0);
+  if (seedFavoritePages) {
+    const add = 'Add to favorites · ' + resourceTitle;
+    const remove = 'Remove from favorites · ' + resourceTitle;
+    const favorites = page.getByRole('radio', {
+      name: 'My favorites',
+      exact: true,
+    });
+    const all = page.getByRole('radio', { name: 'All resources', exact: true });
+    const search = page.getByRole('textbox', {
+      name: 'Search learning resources',
+      exact: true,
+    });
+    controls.failFavorite = true;
+    await click(add);
+    await text('Could not update favorites. Try again.').waitFor();
+    await click(add);
+    await button(remove).waitFor();
+    await favorites.click();
+    await page.waitForURL(
+      (url) => url.searchParams.get('view') === 'favorites',
+    );
+    await button(remove).waitFor();
+    await page.reload();
+    await button(remove).waitFor();
+    await search.fill('no such resource');
+    await click('Search');
+    await page.waitForURL(
+      (url) => url.searchParams.get('q') === 'no such resource',
+    );
+    await text('No favorites match your search.').waitFor();
+    await search.fill('practice');
+    await click('Search');
+    await button(resourceTitle).waitFor();
+    await click(resourceTitle);
+    await button(remove).waitFor();
+    await click('Back');
+    await button(resourceTitle).waitFor();
+    assert.equal(await search.inputValue(), 'practice');
+    assert.equal(new URL(page.url()).searchParams.get('view'), 'favorites');
+    await click(remove);
+    await text('No favorites match your search.').waitFor();
+    await click('Clear search');
+    await text('No favorites yet.').waitFor();
+    const cleanup = await seedFavoritePages();
+    try {
+      await all.click();
+      await click('Refresh');
+      await button('Next').waitFor();
+      await click('Next');
+      await page.waitForURL((url) => url.searchParams.get('page') === '1');
+      await click(add);
+      await button(remove).waitFor();
+      await favorites.click();
+      await page.waitForURL(
+        (url) =>
+          url.searchParams.get('view') === 'favorites' &&
+          url.searchParams.get('page') === '0',
+      );
+      await click('Next');
+      await page.waitForURL((url) => url.searchParams.get('page') === '1');
+      await click(resourceTitle);
+      await click('Back');
+      await button(resourceTitle).waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('page'), '1');
+      await click(remove);
+      await page.waitForURL((url) => url.searchParams.get('page') === '0');
+      await click('切换至简体中文');
+      await page
+        .getByRole('radio', { name: '我的收藏', exact: true })
+        .waitFor();
+      await snapshot('resource-favorites-zh');
+      await click('Switch to English');
+    } finally {
+      await cleanup();
+    }
+    await all.click();
+    await page.waitForURL((url) => !url.searchParams.has('view'));
+    await button(add).waitFor();
+  }
   await snapshot('resources');
 
   const beforeDetail = identityReads();
@@ -150,7 +230,7 @@ async function checkResource({
   await text('No resources on this page.').filter({ visible: true }).waitFor();
   const movedSearch = page.waitForResponse(
     (res) =>
-      res.url().endsWith('/rpc/resource_library') &&
+      res.url().endsWith('/rpc/resource_library_with_favorites') &&
       res.request().postDataJSON()?.p_search === 'Falcons',
   );
   await search.fill('Falcons');

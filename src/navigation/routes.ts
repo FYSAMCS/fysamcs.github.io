@@ -79,7 +79,12 @@ export const routes = {
     'book',
     'member',
     '/learning',
-    { id: uuid, page },
+    {
+      id: uuid,
+      page,
+      view: oneOf('favorites'),
+      q: (value: string) => value.length <= 120,
+    },
   ),
   'resource-editor': route(
     '/resource-editor',

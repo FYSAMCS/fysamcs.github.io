@@ -11,7 +11,7 @@ import { ClassScope, useClassGroups } from '../features/class-scope';
 import { profileName } from '../lib/profile-name';
 import { useLanguage } from '../locales/provider';
 import { ContentGrid } from './layout';
-import { MotionPressable } from './motion';
+import { MotionPressable, Reveal } from './motion';
 import { router } from 'expo-router';
 import {
   StyleSheet,
@@ -97,26 +97,32 @@ export function ClubHeader({
             style={StyleSheet.absoluteFill}
           />
           {position && (
-            <ScrollView
-              accessibilityViewIsModal
+            <Reveal
+              variant="overlay"
               style={{
                 position: 'absolute',
                 ...position,
                 width: Math.min(width - 24, 310),
-                maxHeight: height - position.top - 16,
-                backgroundColor: theme.color.surface,
-                borderColor: theme.color.border,
-                borderWidth: 1,
-                borderRadius: 16,
               }}
-              contentContainerStyle={{ padding: 12, gap: 5 }}
             >
-              <AccountLinks
-                identity={identity}
-                compact={compact}
-                close={() => setPosition(null)}
-              />
-            </ScrollView>
+              <ScrollView
+                accessibilityViewIsModal
+                style={{
+                  maxHeight: height - position.top - 16,
+                  backgroundColor: theme.color.surface,
+                  borderColor: theme.color.border,
+                  borderWidth: 1,
+                  borderRadius: 16,
+                }}
+                contentContainerStyle={{ padding: 12, gap: 5 }}
+              >
+                <AccountLinks
+                  identity={identity}
+                  compact={compact}
+                  close={() => setPosition(null)}
+                />
+              </ScrollView>
+            </Reveal>
           )}
         </View>
       </Modal>
@@ -164,7 +170,7 @@ export function IdentityStats({ identity }: { identity: Identity }) {
       {items.map((item, index) => (
         <Card
           key={item.label}
-          delay={index * 45}
+          delay={index * theme.motion.stagger}
           style={[
             styles.stat,
             { backgroundColor: item.tint, borderColor: item.tint },

@@ -21,6 +21,7 @@ const output = path.resolve(
 );
 const pages = process.env.VISUAL_GITHUB_PAGES === '1';
 const legacyProfile = process.env.VISUAL_LEGACY_PROFILE === '1';
+const recordMotion = process.env.VISUAL_MOTION_RECORDING === '1';
 const nameLabel = legacyProfile ? 'Full name' : 'English name';
 const basePath = pages
   ? (process.env.VISUAL_PAGES_BASE_PATH ?? '/MicroHub')
@@ -158,6 +159,14 @@ async function main() {
           deviceScaleFactor: 1,
           timezoneId: evidence.timezone,
           serviceWorkers: 'block',
+          ...(recordMotion
+            ? {
+                recordVideo: {
+                  dir: output,
+                  size: { width: size.width, height: size.height },
+                },
+              }
+            : {}),
         });
         await context.route('**/*', (route) => {
           if (new URL(route.request().url()).origin === origin)
@@ -167,6 +176,16 @@ async function main() {
         // Keep the fixture offline when an attendance page subscribes.
         await context.routeWebSocket('**/realtime/v1/websocket*', () => {});
         const page = await context.newPage();
+        const recordingStart = performance.now();
+        const recordMoment = (name) => {
+          if (recordMotion)
+            console.log(
+              'Recording ' +
+                name +
+                ': ' +
+                ((performance.now() - recordingStart) / 1000).toFixed(2),
+            );
+        };
         await page.clock.install({ time: new Date(clock) });
         const controls = {
           inside: true,
@@ -175,6 +194,7 @@ async function main() {
           search: null,
         };
         let expectedResourceError = false;
+        let expectedFavoriteError = false;
         page.on('pageerror', (e) => {
           errors.push(e.message);
           console.error('PAGE', e.message);
@@ -207,11 +227,20 @@ async function main() {
             return;
           if (
             expectedResourceError &&
-            msg.location().url ===
-              'https://microhub-preview.supabase.co/rest/v1/rpc/resource_library' &&
+            msg
+              .location()
+              .url.endsWith('/rpc/resource_library_with_favorites') &&
             msg.text().includes('status of 503')
           ) {
             expectedResourceError = false;
+            return;
+          }
+          if (
+            expectedFavoriteError &&
+            msg.location().url.endsWith('/rpc/resource_set_favorite') &&
+            msg.text().includes('status of 503')
+          ) {
+            expectedFavoriteError = false;
             return;
           }
           if (msg.type() === 'error') {
@@ -242,7 +271,12 @@ async function main() {
             }
 
             const name = url.pathname.split('/').at(-1);
-            if (fixture && name === 'resource_library') {
+            if (
+              fixture &&
+              ['resource_library', 'resource_library_with_favorites'].includes(
+                name,
+              )
+            ) {
               if (controls.failResource) {
                 controls.failResource = false;
                 expectedResourceError = true;
@@ -252,6 +286,19 @@ async function main() {
                 });
               }
               body = await fixture.library(
+                controls.inside,
+                route.request().postDataJSON(),
+              );
+            } else if (fixture && name === 'resource_set_favorite') {
+              if (controls.failFavorite) {
+                controls.failFavorite = false;
+                expectedFavoriteError = true;
+                return route.fulfill({
+                  status: 503,
+                  json: { message: 'Temporary favorite failure' },
+                });
+              }
+              body = await fixture.favorite(
                 controls.inside,
                 route.request().postDataJSON(),
               );
@@ -1181,6 +1228,7 @@ async function main() {
           await click('Account menu');
           await click('All Tools');
         };
+        recordMoment('account menu and tools');
         await openTools();
         await tool('Settings').waitFor();
         assert.equal(await tool('Administration').count(), 0);
@@ -1202,6 +1250,39 @@ async function main() {
           .getByText('Appearance & language', { exact: true })
           .waitFor();
         await snapshot('settings');
+        if (size.name === 'desktop' && scheme === 'dark' && !legacyProfile) {
+          const reducedChoice = page.getByRole('radio', {
+            name: 'Reduce motion',
+            exact: true,
+          });
+          await reducedChoice.click();
+          await page.waitForFunction(
+            () => localStorage.getItem('microhub.motion') === 'reduced',
+          );
+          await page.reload();
+          await page
+            .getByRole('radio', {
+              name: 'Reduce motion',
+              exact: true,
+              checked: true,
+            })
+            .waitFor();
+          await click('Credits');
+          await page.getByTestId('credit-roll').waitFor();
+          assert.equal(
+            await page
+              .getByRole('button', { name: 'Pause credits', exact: true })
+              .count(),
+            0,
+          );
+          await click('Close credits');
+          await page
+            .getByRole('radio', { name: 'Follow system', exact: true })
+            .click();
+          await page.waitForFunction(
+            () => localStorage.getItem('microhub.motion') === 'system',
+          );
+        }
         if (
           !legacyProfile &&
           ((size.name === 'phone' && scheme === 'light') ||
@@ -1298,6 +1379,10 @@ async function main() {
             snapshot,
             controls,
             measureFailures: measure,
+            seedFavoritePages:
+              size.name === 'desktop' && scheme === 'dark'
+                ? fixture.seedFavoritePages
+                : undefined,
             identityReads: () => profileReads,
             goHome: () =>
               page
@@ -1386,6 +1471,7 @@ async function main() {
           }
         }
         await snapshot('administration');
+        recordMoment('confirmation opens');
         await click('Decline application');
         await page.getByText('Decline application?', { exact: true }).waitFor();
         const confirmFocus = page
@@ -1534,7 +1620,12 @@ async function main() {
             root = previousRoot;
           }
         }
+        const video = page.video();
         await context.close();
+        if (recordMotion && video)
+          await video.saveAs(
+            path.join(output, size.name + '-' + scheme + '-motion.webm'),
+          );
         console.log(`Checked ${size.name} ${scheme}`);
       }
     }

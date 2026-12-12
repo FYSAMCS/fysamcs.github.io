@@ -1,7 +1,7 @@
 import { ListBackButton } from '../src/components/list-back-button';
 import { useRouteParams, useUpdateListParams } from '../src/navigation/history';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { useSession } from '../src/features/session';
 import { cacheResource } from '../src/features/resource-cache';
@@ -27,13 +27,14 @@ import {
 import { ConfirmDialog } from '../src/components/confirm-dialog';
 import { Access } from '../src/features/access';
 import { useBusy } from '../src/features/busy';
-import { FetchState, Paging } from '../src/components/form-controls';
+import { Choices, FetchState, Paging } from '../src/components/form-controls';
 import {
   openResource,
   readResourceFile,
   loadResourceLibrary,
   resourceId,
   safeResourceUrl,
+  setResourceFavorite,
   useResources,
   withdrawResource,
   type Resource,
@@ -41,18 +42,89 @@ import {
 import { errorMessage } from '../src/lib/validation';
 import { useLanguage } from '../src/locales/provider';
 
+const FavoriteMotion = createContext<{
+  pulse: { id: string; serial: number } | null;
+  celebrate: (id: string) => void;
+}>({ pulse: null, celebrate: () => {} });
+
+function FavoriteButton({
+  item,
+  disabled,
+}: {
+  item: Resource;
+  disabled?: boolean;
+}) {
+  const { t } = useLanguage();
+  const { busy, start, finish } = useBusy();
+  const [failed, setFailed] = useState(false);
+  const { pulse, celebrate } = useContext(FavoriteMotion);
+  const label = t(
+    item.is_favorite ? 'Remove from favorites' : 'Add to favorites',
+  );
+  async function change() {
+    if (!start()) return;
+    setFailed(false);
+    try {
+      await setResourceFavorite(item.id, !item.is_favorite);
+      if (!item.is_favorite) celebrate(item.id);
+    } catch {
+      setFailed(true);
+    } finally {
+      finish();
+    }
+  }
+  return (
+    <>
+      <Button
+        title={label}
+        accessibilityLabel={label + ' · ' + item.title}
+        icon={item.is_favorite ? 'check' : 'bookmark'}
+        successPulse={
+          item.is_favorite && pulse?.id === item.id ? pulse.serial : 0
+        }
+        variant="ghost"
+        busy={busy}
+        disabled={disabled}
+        onPress={() => void change()}
+      />
+      {failed && (
+        <Notice error text={t('Could not update favorites. Try again.')} />
+      )}
+    </>
+  );
+}
+
 function ResourceList() {
   const { t } = useLanguage();
-  const [input, setInput] = useState('');
-  const [search, setSearch] = useState('');
-  const { page: pageParam } = useRouteParams('resources');
+  const params = useRouteParams('resources');
+  const search = params.q ?? '';
+  const [draft, setDraft] = useState<string>();
+  const input = draft ?? search;
+  const favoritesOnly = params.view === 'favorites';
   const update = useUpdateListParams('resources');
-  const page = Number(pageParam ?? 0);
+  const page = Number(params.page ?? 0);
   const setPage = (value: number) => update({ page: String(value) });
-  const library = useResources(search, page);
+  const library = useResources(search, page, undefined, favoritesOnly);
+  const itemCount = library.data?.items.length;
+  const recoveringPage = useRef(false);
+  useEffect(() => {
+    if (library.updating || library.error || itemCount === undefined) return;
+    if (favoritesOnly && page > 0 && itemCount === 0) {
+      update({ page: recoveringPage.current ? '0' : String(page - 1) });
+      recoveringPage.current = true;
+    } else {
+      recoveringPage.current = false;
+    }
+  }, [favoritesOnly, page, itemCount, library.updating, library.error, update]);
   function submit(value: string) {
-    setSearch(value.trim());
-    setPage(0);
+    setDraft(undefined);
+    update({ q: value.trim() || undefined, page: '0' });
+  }
+  function changeView(value: string) {
+    update({
+      view: value === 'favorites' ? 'favorites' : undefined,
+      page: '0',
+    });
   }
   return (
     <>
@@ -83,11 +155,19 @@ function ResourceList() {
                 ))}
             </CreationActions>
           )}
+        <Choices
+          items={[
+            ['all', t('All resources')],
+            ['favorites', t('My favorites')],
+          ]}
+          value={favoritesOnly ? 'favorites' : 'all'}
+          onChange={changeView}
+        />
         <Field
           label={t('Search learning resources')}
           value={input}
           maxLength={120}
-          onChangeText={setInput}
+          onChangeText={setDraft}
           onSubmitEditing={() => submit(input)}
           returnKeyType="search"
         />
@@ -101,10 +181,7 @@ function ResourceList() {
             <Button
               title={t('Clear search')}
               variant="ghost"
-              onPress={() => {
-                setInput('');
-                submit('');
-              }}
+              onPress={() => submit('')}
             />
           )}
         </Toolbar>
@@ -122,7 +199,22 @@ function ResourceList() {
           {library.updating && <Body>{t('Updating…')}</Body>}
           {!library.data.items.length && (
             <Card>
-              <Body>{t('No resources on this page.')}</Body>
+              <Body>
+                {t(
+                  favoritesOnly
+                    ? search
+                      ? 'No favorites match your search.'
+                      : 'No favorites yet.'
+                    : 'No resources on this page.',
+                )}
+              </Body>
+              {favoritesOnly && !search && (
+                <Button
+                  title={t('Browse all resources')}
+                  variant="secondary"
+                  onPress={() => changeView('all')}
+                />
+              )}
             </Card>
           )}
           {library.data.items.length > 0 && (
@@ -141,6 +233,7 @@ function ResourceList() {
                     }
                   />
                   {!!item.description && <Body>{item.description}</Body>}
+                  <FavoriteButton item={item} disabled={library.updating} />
                 </ListItem>
               ))}
             </RowList>
@@ -201,6 +294,7 @@ function ResourceDetail({
         busy={busy}
         onPress={() => void run(() => openResource(item))}
       />
+      <FavoriteButton item={item} />
       {Platform.OS === 'web' && item.group_id === null && (
         <Button
           title={t(saved ? 'Saved in this tab' : 'Save for offline reading')}
@@ -299,6 +393,15 @@ export default function Resources() {
   const validId = resourceId(id);
   const offline = useResourcesOffline();
   const { session, recovery } = useSession();
+  const serial = useRef(0);
+  const [pulse, setPulse] = useState<{ id: string; serial: number } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!pulse) return;
+    const timeout = setTimeout(() => setPulse(null), 1600);
+    return () => clearTimeout(timeout);
+  }, [pulse]);
   if (offline && session && !recovery)
     return (
       <Screen title={t('Learning resources')}>
@@ -312,21 +415,28 @@ export default function Resources() {
       title={t('Learning resources')}
     >
       {id !== undefined && <ListBackButton route="resources" detail />}
-      <Access route="resources">
-        {({ profile }) =>
-          validId ? (
-            <Detail
-              key={profile.id + validId}
-              id={validId}
-              account={profile.id}
-            />
-          ) : id === undefined ? (
-            <ResourceList key={profile.id} />
-          ) : (
-            <Notice error text={t('Resource unavailable.')} />
-          )
-        }
-      </Access>
+      <FavoriteMotion.Provider
+        value={{
+          pulse,
+          celebrate: (id) => setPulse({ id, serial: ++serial.current }),
+        }}
+      >
+        <Access route="resources">
+          {({ profile }) =>
+            validId ? (
+              <Detail
+                key={profile.id + validId}
+                id={validId}
+                account={profile.id}
+              />
+            ) : id === undefined ? (
+              <ResourceList key={profile.id} />
+            ) : (
+              <Notice error text={t('Resource unavailable.')} />
+            )
+          }
+        </Access>
+      </FavoriteMotion.Provider>
     </Screen>
   );
 }

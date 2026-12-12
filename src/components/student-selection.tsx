@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLanguage } from '../locales/provider';
+import { Reveal } from './motion';
 import { Body, Button } from './ui';
 
 export function useStudentSelection<T>(key: (row: T) => string) {
@@ -57,12 +58,14 @@ export function StudentSelectionBar<T>({
         alignItems: 'center',
       }}
     >
-      <Body>
-        {t('{count} selected').replace(
-          '{count}',
-          String(selection.selected.length),
-        )}
-      </Body>
+      <Reveal trigger={String(selection.selected.length)}>
+        <Body>
+          {t('{count} selected').replace(
+            '{count}',
+            String(selection.selected.length),
+          )}
+        </Body>
+      </Reveal>
       {selection.selected.length >= 100 && (
         <Body>{t('Select 1 to 100 students.')}</Body>
       )}

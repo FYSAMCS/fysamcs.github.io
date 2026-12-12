@@ -10,6 +10,7 @@ import {
 } from '../../components/ui';
 import { MonthCalendar } from '../../components/month-calendar';
 import { routeHref } from '../../navigation/routes';
+import { useTheme } from '../../theme/provider';
 import { useLanguage } from '../../locales/provider';
 import { client } from '../../lib/supabase';
 import type { Identity } from '../identity';
@@ -27,6 +28,7 @@ function Queue({
   title,
   rows,
   empty,
+  delay,
   error,
   retry,
   updating,
@@ -35,6 +37,7 @@ function Queue({
   title: string;
   rows?: HomeAction[];
   empty: string;
+  delay?: number;
   error?: string;
   updating?: boolean;
   retry: () => void;
@@ -42,7 +45,7 @@ function Queue({
 }) {
   const { t, dueLabel } = useLanguage();
   return (
-    <Card>
+    <Card delay={delay}>
       <Heading>{t(title)}</Heading>
       {error || !rows ? <FetchState error={error} retry={retry} /> : null}
       {updating && rows && <Body>{t('Updating…')}</Body>}
@@ -109,6 +112,7 @@ function Reviews() {
 
 function ClubActions() {
   const { t } = useLanguage();
+  const { theme } = useTheme();
   const tasks = useToolBoard('tasks');
   const checkIn = useAttendanceRead(
     useCallback(() => attendance('attendance_list'), []),
@@ -135,6 +139,7 @@ function ClubActions() {
         rows={checkIns && orderActions(checkIns)}
         error={checkIn.error}
         retry={checkIn.refresh}
+        delay={0}
         empty="No check-in open."
       >
         <NavigationRow
@@ -148,6 +153,7 @@ function ClubActions() {
         rows={myTasks && orderActions(myTasks.map(taskAction))}
         error={tasks.error}
         retry={tasks.refresh}
+        delay={theme.motion.stagger}
         empty="No open personal tasks in this preview."
       >
         <NavigationRow
@@ -177,6 +183,7 @@ function ClubActions() {
 
 export function Today({ identity }: { identity: Identity }) {
   const { t, dueLabel } = useLanguage();
+  const { theme } = useTheme();
   const [scope, setScope] = useState('all');
   const groups = useClassGroups(identity.role === 'super_admin');
   const announcements = useAnnouncements(0, true, scope);
@@ -187,7 +194,7 @@ export function Today({ identity }: { identity: Identity }) {
       <ClassScope value={scope} change={setScope} groups={groups.data} />
       {identity.role !== 'member' && <Reviews />}
       <ClubActions />
-      <Card>
+      <Card delay={theme.motion.stagger * 2}>
         <Heading>{t('Announcements')}</Heading>
         {!announcements.data ? (
           <FetchState
@@ -212,7 +219,7 @@ export function Today({ identity }: { identity: Identity }) {
           href={routeHref('announcements', { scope })}
         />
       </Card>
-      <Card>
+      <Card delay={theme.motion.stagger * 3}>
         <Heading>{t('Upcoming agenda')}</Heading>
         {!events.data ? (
           <FetchState error={events.error} retry={events.refresh} />

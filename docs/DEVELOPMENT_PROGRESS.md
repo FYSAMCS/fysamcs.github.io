@@ -1,5 +1,11 @@
 # Development progress
 
+## Site motion and resource favorites · release candidate
+
+This release adds original-theme motion, a device-local Reduce motion preference, and private, account-synced favorites. The production Supabase migration `20261212042637_resource_favorites.sql` is applied. Verified RLS, authenticated RPC access, anonymous and direct table access denial, and the original resource endpoint. No change to the separate bilingual group names rollout.
+
+The release candidate passed 171 automated tests, Pages export and 32 Chromium screen checks across desktop dark and phone light. The visual checks covered saved motion preference, modal keyboard focus, the resource favorite write failure path, search, reload and returning to a populated earlier page after removal.
+
 ## Confirmation dialog keyboard focus · 2026-12-12
 
 GitHub reruns passed the announcement step but intermittently lost focus in the rejection dialog. Web focus now moves to Cancel after the modal reports that it has opened. Browser checks require initial Cancel focus and verify Tab, reverse Tab and Escape. Project checks and Pages build passed. No migration.

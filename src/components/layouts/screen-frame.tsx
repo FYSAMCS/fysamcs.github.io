@@ -28,7 +28,7 @@ import {
 } from './layout-context';
 import { Campus } from '../illustrations/campus';
 import { ThemePicker } from '../theme-picker';
-import { Reveal } from '../motion';
+import { MotionSweep, Reveal, useRouteMotion } from '../motion';
 import { Icon } from '../icon';
 import { makeStyles } from '../ui-styles';
 
@@ -77,6 +77,7 @@ export function ScreenFrame({
   onScroll,
 }: ScreenProps & { brand: ReactNode; languageControl: ReactNode }) {
   const { t } = useLanguage();
+  const motionRoute = useRouteMotion();
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   const { width } = useWindowDimensions();
@@ -155,7 +156,10 @@ export function ScreenFrame({
           >
             <Reveal
               testID="screen-content"
-              immediate={immediate}
+              variant="page"
+              trigger={motionRoute?.key}
+              direction={motionRoute?.direction}
+              fullOpacity={immediate}
               style={{
                 width: '100%',
                 maxWidth,
@@ -207,6 +211,7 @@ export function ScreenFrame({
                     >
                       {title}
                     </Text>
+                    <MotionSweep trigger={motionRoute?.key} />
                     {Boolean(subtitle) && (
                       <Text style={styles.body}>{subtitle}</Text>
                     )}

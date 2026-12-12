@@ -1,6 +1,8 @@
 import { Credits } from '../src/features/account/credits';
 import { returnToSource } from '../src/navigation/history';
 import { useLanguage } from '../src/locales/provider';
+import { Choices } from '../src/components/form-controls';
+import { useMotionPreference } from '../src/components/motion';
 import { ThemePicker } from '../src/components/theme-picker';
 import { SignOut } from '../src/features/account/sign-out';
 import { accountV2 } from '../src/features/account/layout';
@@ -19,6 +21,7 @@ import {
 const classic = accountV2('settings');
 export default function Settings() {
   const { t } = useLanguage();
+  const { preference, setPreference } = useMotionPreference();
   return (
     <Screen
       layout="settings"
@@ -34,6 +37,18 @@ export default function Settings() {
               </SectionTitle>
               <Body>{t('Choose your look. System follows your device.')}</Body>
               <ThemePicker />
+              <Body>{t('Motion effects')}</Body>
+              <Choices
+                label={t('Motion effects')}
+                items={[
+                  ['system', t('Follow system')],
+                  ['reduced', t('Reduce motion')],
+                ]}
+                value={preference}
+                onChange={(choice) =>
+                  setPreference(choice === 'reduced' ? 'reduced' : 'system')
+                }
+              />
               {!classic && <LanguageToggle />}
             </Card>
             <Card>

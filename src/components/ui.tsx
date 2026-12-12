@@ -6,6 +6,8 @@ import { useLanguage } from '../locales/provider';
 import { SCHOOL_EMAIL_SUFFIX, schoolEmailInput } from '../lib/validation';
 import { client } from '../lib/supabase';
 import {
+  Children,
+  isValidElement,
   useEffect,
   useRef,
   useId,
@@ -26,7 +28,14 @@ import {
 } from 'react-native';
 import { useTheme } from '../theme/provider';
 import { Icon, type IconName } from './icon';
-import { MotionPressable, Reveal } from './motion';
+import {
+  AnimatedMark,
+  LoadingSweep,
+  MotionPressable,
+  Reveal,
+  SuccessBurst,
+  useReducedMotion,
+} from './motion';
 
 export type InputHandle = React.ComponentRef<typeof TextInput>;
 
@@ -85,7 +94,7 @@ export function LanguageToggle() {
 export function Panel({
   children,
   style,
-  delay = 0,
+  delay,
   immediate,
 }: PropsWithChildren<{
   style?: StyleProp<ViewStyle>;
@@ -98,7 +107,7 @@ export function Panel({
     <Reveal
       testID="motion-card"
       delay={delay}
-      immediate={immediate}
+      immediate={immediate ?? delay === undefined}
       style={[styles.card, style]}
     >
       {children}
@@ -131,8 +140,13 @@ export function Toolbar({
 
 export function RowList({ children }: PropsWithChildren) {
   const { theme } = useTheme();
+  const rows = Children.toArray(children);
+  const sequence = rows
+    .map((row) => (isValidElement(row) ? row.key : null))
+    .join('|');
   return (
-    <View
+    <Reveal
+      trigger={sequence}
       style={{
         backgroundColor: theme.color.surface,
         borderColor: theme.color.border,
@@ -142,7 +156,7 @@ export function RowList({ children }: PropsWithChildren) {
       }}
     >
       {children}
-    </View>
+    </Reveal>
   );
 }
 
@@ -335,7 +349,8 @@ export function Notice({
   const styles = makeStyles(theme);
   const danger = error || tone === 'danger';
   const palette = tone === 'danger' ? 'info' : tone;
-  return (
+  const success = !danger && tone === 'success';
+  const notice = (
     <Text
       accessibilityRole={danger ? 'alert' : 'text'}
       accessibilityLiveRegion={danger ? 'assertive' : 'polite'}
@@ -346,23 +361,53 @@ export function Notice({
           backgroundColor: theme.color[`${palette}Surface`],
         },
         danger && styles.error,
+        success && { paddingLeft: 38 },
       ]}
     >
       {t(text)}
     </Text>
+  );
+  return success ? (
+    <View key={text}>
+      {notice}
+      <View
+        pointerEvents="none"
+        accessible={false}
+        aria-hidden
+        style={{ position: 'absolute', left: 12, top: '50%', marginTop: -9 }}
+      >
+        <AnimatedMark active success={1}>
+          <Icon name="check" size={18} color={theme.color.successText} />
+        </AnimatedMark>
+      </View>
+      <SuccessBurst />
+    </View>
+  ) : (
+    notice
   );
 }
 export function Loading() {
   const { t } = useLanguage();
   const { theme } = useTheme();
   const styles = makeStyles(theme);
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
   return (
-    <View style={[styles.loading, { gap: 12 }]}>
-      <ActivityIndicator
-        accessibilityLabel={t('Loading')}
-        color={theme.color.primary}
-        size="large"
-      />
+    <View
+      style={[styles.loading, { gap: 12 }]}
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+    >
+      {reduced ? (
+        <Text accessibilityLiveRegion="polite" style={styles.body}>
+          {t('Loading')}
+        </Text>
+      ) : (
+        <ActivityIndicator
+          accessibilityLabel={t('Loading')}
+          color={theme.color.primary}
+          size="large"
+        />
+      )}
       {[100, 80, 60].map((width) => (
         <View
           key={width}
@@ -375,6 +420,7 @@ export function Loading() {
           }}
         />
       ))}
+      <LoadingSweep width={width} />
     </View>
   );
 }
@@ -389,6 +435,7 @@ export function Button({
   icon,
   expanded,
   selected,
+  successPulse = 0,
 }: {
   title: string;
   accessibilityLabel?: string;
@@ -400,8 +447,10 @@ export function Button({
   icon?: IconName;
   expanded?: boolean;
   selected?: boolean;
+  successPulse?: number;
 }) {
   const { t } = useLanguage();
+  const reduced = useReducedMotion();
   const secondary = variant === 'secondary';
   const quiet = variant === 'ghost';
   const { theme } = useTheme();
@@ -438,22 +487,29 @@ export function Button({
         (busy || disabled) && { backgroundColor: theme.color.disabledSurface },
       ]}
     >
-      {busy ? (
+      {busy && reduced ? (
+        <Icon name="clock" size={20} color={theme.color.disabledText} />
+      ) : busy ? (
         <ActivityIndicator color={theme.color.disabledText} size="small" />
       ) : icon ? (
-        <Icon
-          name={icon}
-          size={20}
-          color={
-            disabled
-              ? theme.color.disabledText
-              : variant === 'danger'
-                ? theme.color.error
-                : secondary || quiet
-                  ? theme.color.primary
-                  : theme.color.onPrimary
-          }
-        />
+        <AnimatedMark
+          active={Boolean(selected || successPulse)}
+          success={successPulse}
+        >
+          <Icon
+            name={icon}
+            size={20}
+            color={
+              disabled
+                ? theme.color.disabledText
+                : variant === 'danger'
+                  ? theme.color.error
+                  : secondary || quiet
+                    ? theme.color.primary
+                    : theme.color.onPrimary
+            }
+          />
+        </AnimatedMark>
       ) : null}
       <Text
         style={[
@@ -466,6 +522,7 @@ export function Button({
       >
         {busy && classicComponent('button') ? t('Please wait…') : title}
       </Text>
+      <SuccessBurst trigger={successPulse} color={theme.color.primary} />
     </MotionPressable>
   );
 }

@@ -8,7 +8,7 @@ import {
   ScrollView,
   View,
 } from 'react-native';
-import { Reveal } from './motion';
+import { MotionBackdrop, MotionSweep, Reveal } from './motion';
 import { Button, Card, Heading, Body } from './ui';
 export function ConfirmDialog({
   visible,
@@ -130,12 +130,12 @@ export function ConfirmDialog({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{
           flex: 1,
-          backgroundColor: theme.color.overlay,
           justifyContent: 'center',
           alignItems: 'center',
           padding: 16,
         }}
       >
+        <MotionBackdrop color={theme.color.overlay} />
         <View
           ref={root}
           accessibilityViewIsModal
@@ -145,13 +145,15 @@ export function ConfirmDialog({
           style={{ width: '100%', maxWidth: 420, maxHeight: '100%' }}
         >
           <ScrollView keyboardShouldPersistTaps="handled">
-            <Reveal key={visible ? 'open' : 'closed'}>
+            <Reveal variant="overlay" key={visible ? 'open' : 'closed'}>
               <Card
+                immediate
                 style={{
                   backgroundColor: theme.color.surfaceRaised,
                   borderRadius: theme.componentRadii.dialog,
                 }}
               >
+                <MotionSweep overlay />
                 <View nativeID={titleId}>
                   <Heading>{title}</Heading>
                 </View>

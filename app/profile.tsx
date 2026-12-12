@@ -140,7 +140,13 @@ function ProfileForm({
         onChangeText={setClassName}
         maxLength={40}
       />
-      {Boolean(message) && <Notice error={failed} text={t(message)} />}
+      {Boolean(message) && (
+        <Notice
+          error={failed}
+          tone={failed ? 'danger' : 'success'}
+          text={t(message)}
+        />
+      )}
       <Button
         title={t('Save profile')}
         busy={busy}

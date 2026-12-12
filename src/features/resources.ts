@@ -20,6 +20,7 @@ export type Resource = {
   revision: number;
   updated_at: string;
   can_manage: boolean;
+  is_favorite: boolean;
 };
 
 type Library = {
@@ -33,12 +34,14 @@ export async function loadResourceLibrary(
   page: number,
   id?: string,
   signal?: AbortSignal,
+  favoritesOnly = false,
 ) {
   const evict = evictionForRead(id);
-  const query = client().rpc('resource_library', {
+  const query = client().rpc('resource_library_with_favorites', {
     p_search: search,
     p_page: page,
     p_id: id ?? null,
+    p_favorites_only: favoritesOnly,
   });
   const { data, error, status } = await (signal
     ? query.abortSignal(signal)
@@ -52,18 +55,36 @@ export async function loadResourceLibrary(
   return library;
 }
 
-export function useResources(search = '', page = 0, id?: string) {
+export function useResources(
+  search = '',
+  page = 0,
+  id?: string,
+  favoritesOnly = false,
+) {
   const load = useCallback(
-    (signal: AbortSignal) => loadResourceLibrary(search, page, id, signal),
-    [search, page, id],
+    (signal: AbortSignal) =>
+      loadResourceLibrary(search, page, id, signal, favoritesOnly),
+    [search, page, id, favoritesOnly],
   );
   return useResourceQuery(
     'resources',
-    id ?? 'list',
+    id ?? (favoritesOnly ? 'favorites' : 'list'),
     JSON.stringify([search, page]),
     load,
     !id,
   );
+}
+
+export async function setResourceFavorite(id: string, favorite: boolean) {
+  const { error, status } = await client().rpc('resource_set_favorite', {
+    p_id: id,
+    p_favorite: favorite,
+  });
+  if (error) {
+    checkWritePermission(status, error.code);
+    throw error;
+  }
+  invalidate('resources');
 }
 
 export function safeResourceUrl(value: string) {
