@@ -1,5 +1,8 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  'No resources match your search.': '没有符合搜索条件的资源。',
+  Menu: '菜单',
+  'Close menu': '关闭菜单',
   Today: '今天',
   'Club updates': '学会动态',
   'Class scope': '班级范围',

@@ -71,7 +71,7 @@ export const routes = {
     'public',
   ),
   recover: route('/recover', 'auth', 'Reset password', 'user', 'public'),
-  learning: route('/learning', 'learning', 'Learning', 'book', 'member'),
+  learning: route('/learning', 'learning', 'Resources', 'book', 'member'),
   resources: route(
     '/resources',
     'learning',

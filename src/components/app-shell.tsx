@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import {
   Keyboard,
+  Modal,
   Platform,
   ScrollView,
   Text,
@@ -23,22 +24,14 @@ import { ClubHeader } from './dashboard';
 import { Icon } from './icon';
 import { MotionPressable, NavMarker } from './motion';
 import { ThemePicker } from './theme-picker';
-import { IconButton, LanguageToggle } from './ui';
+import { Button, IconButton, LanguageToggle } from './ui';
 import { ShellContext, legacyShell } from './layouts/layout-context';
+import { workNavigation } from './work-navigation';
 import { LegacyAppShell } from './legacy-app-shell';
 
-const primary = [
-  'home',
-  'learning',
-  'attendance',
-  'community',
-  'management',
-] as const;
+const primary = workNavigation.map((entry) => entry.id);
 const desktopTools = [
-  'home',
-  'learning',
-  'attendance',
-  'groups',
+  ...primary,
   'announcements',
   'calendar',
   'community',
@@ -84,7 +77,8 @@ function skipToMain() {
 }
 
 function ResponsiveShell({ children }: PropsWithChildren) {
-  const { width } = useWindowDimensions();
+  const { width, fontScale, height } = useWindowDimensions();
+  const [menu, setMenu] = useState(false);
   const { session, recovery } = useSession();
   const { identity } = useIdentity();
   const pathname = usePathname();
@@ -109,6 +103,10 @@ function ResponsiveShell({ children }: PropsWithChildren) {
   const member = identity?.member && identity.profile.status === 'active';
   const phone = width < 640;
   const desktop = width >= 1024;
+  const compactMenu = phone && (width < 360 || fontScale > 1.2 || height < 400);
+  useEffect(() => {
+    setMenu(false);
+  }, [pathname, compactMenu, member]);
   const rail = !desktop || collapsed;
   const editing = phone && Boolean(current && editors.has(current));
   const side = Boolean(active && member && !phone);
@@ -145,9 +143,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
           ? ['administration' as const]
           : []),
       ]
-    : primary.filter(
-        (id) => id !== 'management' || identity?.role !== 'member',
-      );
+    : primary;
 
   function toggleNavigation() {
     setCollapsed(!collapsed);
@@ -160,7 +156,15 @@ function ResponsiveShell({ children }: PropsWithChildren) {
     }
   }
   const activeEntry =
-    desktop && current && entries.includes(current) ? current : workspace;
+    current && entries.includes(current)
+      ? current
+      : workspace === 'learning' || workspace === 'attendance'
+        ? workspace
+        : current === 'members'
+          ? 'groups'
+          : workspace === 'home'
+            ? 'home'
+            : 'more';
   const [entryPositions, setEntryPositions] = useState<
     Partial<Record<RouteId, { y: number; height: number }>>
   >({});
@@ -179,6 +183,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
       >
         <MotionPressable
           accessibilityRole="link"
+          onPress={compactMenu ? () => setMenu(false) : undefined}
           accessibilityLabel={t('Go to') + ' ' + t(entry.title)}
           accessibilityState={{ selected }}
           aria-current={selected ? 'page' : undefined}
@@ -197,13 +202,14 @@ function ResponsiveShell({ children }: PropsWithChildren) {
               : undefined
           }
           style={{
-            flex: phone ? 1 : undefined,
+            flex: phone && !compactMenu ? 1 : undefined,
             minWidth: 0,
             minHeight: 48,
             gap: phone || rail ? 3 : 10,
-            flexDirection: phone || rail ? 'column' : 'row',
+            flexDirection: !compactMenu && (phone || rail) ? 'column' : 'row',
             alignItems: 'center',
-            justifyContent: phone || rail ? 'center' : 'flex-start',
+            justifyContent:
+              !compactMenu && (phone || rail) ? 'center' : 'flex-start',
             padding: phone || rail ? 3 : 8,
             borderRadius: 10,
             backgroundColor: selected ? theme.color.selected : 'transparent',
@@ -217,8 +223,8 @@ function ResponsiveShell({ children }: PropsWithChildren) {
           {(!desktop || !rail) && (
             <Text
               style={{
-                color: selected ? theme.color.primary : theme.color.text,
-                fontSize: phone ? 10 : rail ? 9 : 14,
+                color: selected ? theme.color.primaryDark : theme.color.text,
+                fontSize: compactMenu ? 16 : phone ? 11 : rail ? 10 : 14,
                 fontWeight: selected ? '700' : '500',
                 textAlign: phone || rail ? 'center' : 'left',
                 flexShrink: 1,
@@ -277,7 +283,6 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                   height={24}
                 />
               )}
-              {!rail && <ThemePicker compact />}
             </ScrollView>
           </SafeAreaView>
         )}
@@ -297,10 +302,11 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  minHeight: 56,
+                  minHeight: 60,
+                  flexWrap: 'wrap',
                 }}
               >
-                <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flex: 1, minWidth: 144 }}>
                   <ClubHeader
                     identity={identity}
                     compact
@@ -315,6 +321,11 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                     }
                   />
                 </View>
+                {Platform.OS === 'web' && (
+                  <View style={{ marginHorizontal: 6 }}>
+                    <ThemePicker compact short />
+                  </View>
+                )}
                 <LanguageToggle />
               </View>
             </SafeAreaView>
@@ -341,7 +352,53 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                 borderColor: theme.color.border,
               }}
             >
-              <View style={{ flexDirection: 'row', padding: 3 }}>{items}</View>
+              {compactMenu ? (
+                <View nativeID="compact-navigation" style={{ padding: 4 }}>
+                  <Button
+                    icon="more"
+                    fullWidth
+                    variant="secondary"
+                    title={t('Menu') + ' · ' + t(routes[activeEntry].title)}
+                    expanded={menu}
+                    onPress={() => setMenu(true)}
+                  />
+                  <Modal
+                    transparent
+                    visible={menu}
+                    onRequestClose={() => setMenu(false)}
+                  >
+                    <View
+                      style={{
+                        flex: 1,
+                        justifyContent: 'flex-end',
+                        backgroundColor: theme.color.overlay,
+                      }}
+                    >
+                      <SafeAreaView
+                        style={{
+                          backgroundColor: theme.color.surface,
+                          maxHeight: '95%',
+                        }}
+                      >
+                        <ScrollView
+                          contentContainerStyle={{ padding: 16, gap: 4 }}
+                        >
+                          <Button
+                            title={t('Close menu')}
+                            variant="ghost"
+                            onPress={() => setMenu(false)}
+                          />
+                          {items}
+                        </ScrollView>
+                      </SafeAreaView>
+                    </View>
+                  </Modal>
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', padding: 3 }}>
+                  {items}
+                </View>
+              )}
             </SafeAreaView>
           )}
         </View>

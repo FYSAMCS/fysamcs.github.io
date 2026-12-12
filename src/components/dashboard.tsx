@@ -56,6 +56,21 @@ export function ClubHeader({
           size={42}
         />
       )}
+      {compact && width >= 640 && (
+        <View
+          style={{
+            backgroundColor: theme.color.primaryDark,
+            width: 36,
+            height: 36,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 8,
+            marginRight: 8,
+          }}
+        >
+          <Icon name="code" color={theme.color.background} size={23} />
+        </View>
+      )}
       <Brand
         compact={
           compact || width < theme.breakpoint.medium || !!identity?.clubLogo

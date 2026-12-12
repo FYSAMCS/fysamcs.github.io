@@ -656,3 +656,7 @@ The home selector filters and sorts the complete authorized response before clip
 ### Campus desk · T06 · H02–03
 
 Home keeps the legacy flag and identity gate. Today separates personal work from scoped updates, promotes a waiting check-in, otherwise a personal task or resources, and replaces the eager month query with a scoped calendar link. The event RPC already supports three non-cancelled previews. Staff counts use the authorized pending review query with exact count metadata. TypeScript and six role/home tests passed. Chromium checked the personal preview, all/big/mine scopes, three-item limits, full list and Back. Group scope and final visual review follow.
+
+### Campus desk · T07 · A07, H02
+
+Shared primary navigation now uses Home, Resources, Attendance, My group and All Tools. Kept learning and retired redirects, permission-filtered desktop shortcuts, large-text menu, resource favorite/offline behavior and query parameters. Search distinguishes empty results. TypeScript, 20 navigation/cache/search tests and 18 Chromium desktop checks passed. Phone and legacy checks follow.

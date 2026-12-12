@@ -914,37 +914,46 @@ async function main() {
               ? 'tablet-rail'
               : 'phone-navigation';
         const primary = page.getByTestId(shellId);
+        const compact = size.width < 360;
+        const openCompact = async () => {
+          if (compact) await primary.getByRole('button').click();
+        };
+        await openCompact();
+        const navLinks = compact
+          ? page.getByRole('link', { name: /^Go to / })
+          : primary.getByRole('link');
         assert.deepEqual(
-          await primary
-            .getByRole('link')
-            .evaluateAll((items) =>
-              items.map((item) => item.getAttribute('aria-label')),
-            ),
+          await navLinks.evaluateAll((items) =>
+            items.map((item) => item.getAttribute('aria-label')),
+          ),
           [
             ...(size.width >= 1024
               ? [
                   'Go to Home',
-                  'Go to Learning',
+                  'Go to Resources',
                   'Go to Attendance',
                   'Go to My group',
+                  'Go to All Tools',
                   'Go to Announcements',
                   'Go to Calendar',
                   'Go to Community',
                 ]
               : [
                   'Go to Home',
-                  'Go to Learning',
+                  'Go to Resources',
                   'Go to Attendance',
-                  'Go to Community',
+                  'Go to My group',
+                  'Go to All Tools',
                 ]),
           ],
         );
         assert.equal(
-          await primary
+          await page
             .getByRole('link', { name: 'Go to Home', exact: true })
             .getAttribute('aria-current'),
           'page',
         );
+        if (compact) await click('Close menu');
         if (size.name === 'phone' && scheme === 'light') {
           await page.getByRole('link', { name: 'Skip to content' }).focus();
           await page.keyboard.press('Enter');
@@ -962,7 +971,7 @@ async function main() {
           assert.equal(await width(), 208);
         }
         if (['desktop', 'laptop', 'full-hd'].includes(size.name)) {
-          const appearance = primary.getByRole('combobox', {
+          const appearance = page.getByRole('combobox', {
             name: 'Appearance',
           });
           await appearance.focus();
@@ -975,7 +984,7 @@ async function main() {
           );
           await appearance.selectOption('system');
           await primary
-            .getByRole('link', { name: 'Go to Learning', exact: true })
+            .getByRole('link', { name: 'Go to Resources', exact: true })
             .click();
           await page
             .getByRole('heading', { name: 'Learning resources', exact: true })
@@ -1411,14 +1420,17 @@ async function main() {
         }
         await click('Back to All Tools');
         await tool('Resources').click();
+        await page.waitForURL((url) => url.pathname.endsWith('/resources'));
         if (fixture) {
+          await openCompact();
           await page
             .getByRole('link', {
-              name: 'Go to Learning',
+              name: 'Go to Resources',
               exact: true,
             })
             .and(page.locator('[aria-current="page"]'))
             .waitFor();
+          if (compact) await click('Close menu');
           const measure = size.name === 'phone' && scheme === 'light';
           const detail = await checkResource({
             page,
@@ -1482,9 +1494,10 @@ async function main() {
           );
         } else {
           await openTools();
-          await page
-            .getByRole('link', { name: 'Go to Management', exact: true })
-            .waitFor();
+          if (!compact)
+            await page
+              .getByRole('link', { name: 'Go to All Tools', exact: true })
+              .waitFor();
           await tool('Administration').click();
         }
         await page.getByText('Jamie Lee', { exact: true }).waitFor();

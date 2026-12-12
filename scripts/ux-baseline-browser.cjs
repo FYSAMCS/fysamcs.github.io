@@ -197,7 +197,7 @@ async function checkResource({
   detail.wrongSearch = await recoverResourceSearch({
     search,
     submit: () => click('Search'),
-    empty: text('No resources on this page.'),
+    empty: text('No resources match your search.'),
     target: button(resourceTitle),
   });
 
@@ -227,7 +227,9 @@ async function checkResource({
   // must not be resurrected by revisiting a cached search after refresh.
   controls.inside = false;
   await click('Refresh');
-  await text('No resources on this page.').filter({ visible: true }).waitFor();
+  await text('No resources match your search.')
+    .filter({ visible: true })
+    .waitFor();
   const movedSearch = page.waitForResponse(
     (res) =>
       res.url().endsWith('/rpc/resource_library_with_favorites') &&
@@ -237,7 +239,9 @@ async function checkResource({
   await click('Search');
   const movedResponse = await movedSearch;
   assert.deepEqual((await movedResponse.json()).items, []);
-  await text('No resources on this page.').filter({ visible: true }).waitFor();
+  await text('No resources match your search.')
+    .filter({ visible: true })
+    .waitFor();
   assert.equal(await button(resourceTitle).count(), 0);
 
   // A second tab restores the same account after its group access changes.

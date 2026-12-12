@@ -156,6 +156,7 @@ function ResourceList() {
             </CreationActions>
           )}
         <Choices
+          label={t('Resources')}
           items={[
             ['all', t('All resources')],
             ['favorites', t('My favorites')],
@@ -205,7 +206,9 @@ function ResourceList() {
                     ? search
                       ? 'No favorites match your search.'
                       : 'No favorites yet.'
-                    : 'No resources on this page.',
+                    : search
+                      ? 'No resources match your search.'
+                      : 'No resources on this page.',
                 )}
               </Body>
               {favoritesOnly && !search && (
@@ -412,7 +415,7 @@ export default function Resources() {
     <Screen
       layout={validId ? 'detail' : 'list'}
       immediate
-      title={t('Learning resources')}
+      title={t(id ? 'Resource details' : 'Learning resources')}
     >
       {id !== undefined && <ListBackButton route="resources" detail />}
       <FavoriteMotion.Provider
