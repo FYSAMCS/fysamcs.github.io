@@ -640,3 +640,7 @@ Node 24.22.3, npm ci and local Pages exports with synthetic configuration passed
 ### Campus desk · T02 · A07–08
 
 Root route metadata supplies localized task titles without query values. The shared shell provides skip navigation and a single native web appearance selector beside language on entry. Added keyboard and title checks. TypeScript and 15 navigation tests passed. Browser verification follows the account screens.
+
+### Campus desk · T03 · A01–02, A06
+
+Shared entry frame and sign-in now show operator, purpose and approval sequence. Static web CSS keeps two top-aligned columns at 960px and removes the bundled campus illustration on smaller screens. The native frame reuses the same controls and copy. TypeScript, Pages export and four local guest captures (EN/ZH at 360 and 1440) passed. Next tighten recovery placement and field feedback.

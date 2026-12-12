@@ -21,10 +21,10 @@ const createStyles = (theme: Theme) =>
       minWidth: 0,
     },
     logo: {
-      width: 48,
-      height: 48,
-      borderRadius: 15,
-      backgroundColor: '#104E55',
+      width: 40,
+      height: 40,
+      borderRadius: 10,
+      backgroundColor: '#087F7A',
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -42,7 +42,7 @@ const createStyles = (theme: Theme) =>
       color: theme.color.muted,
     },
     flex: { flex: 1, minWidth: 0 },
-    intro: { gap: 8, paddingTop: 12 },
+    intro: { gap: 8 },
     hero: {
       backgroundColor: theme.color.subtle,
       borderRadius: 24,

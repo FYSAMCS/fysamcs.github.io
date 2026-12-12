@@ -648,7 +648,7 @@ async function main() {
           .waitFor();
         await settle();
         await click('切换至简体中文');
-        await page.getByRole('heading', { name: '欢迎回来' }).waitFor();
+        await page.getByRole('heading', { name: '登录 MicroHub' }).waitFor();
         await page.waitForFunction(
           () => localStorage.getItem('microhub.language') === 'zh',
         );

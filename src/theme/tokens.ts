@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 // Modern Campus: values follow the supplied dashboard reference.
 export const theme = {
   color: {
+    masthead: '#10132E',
+    mastheadText: '#F5FAFF',
     background: '#F2F8F7',
     surface: '#FFFFFF',
     surfaceRaised: '#FFFFFF',
@@ -76,7 +78,9 @@ export const darkTheme: Theme = {
   ...theme,
   color: {
     ...theme.color,
-    background: '#0C1423',
+    masthead: '#172235',
+    mastheadText: '#F5FAFF',
+    background: '#10132E',
     surface: '#172235',
     surfaceRaised: '#233149',
     pendingText: '#E2CCFF',

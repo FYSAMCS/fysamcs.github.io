@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 import type { InputHandle } from '../src/components/ui';
 import {
   Button,
-  Card,
+  Body,
   Notice,
   Screen,
   PasswordField,
@@ -21,7 +21,7 @@ import {
   SCHOOL_EMAIL_HINT,
   completeSchoolEmail,
 } from '../src/lib/validation';
-import { en } from '../src/locales/en';
+
 export default function SignIn() {
   const { t } = useLanguage();
   const params = useLocalSearchParams();
@@ -61,46 +61,48 @@ export default function SignIn() {
     }
   };
   return (
-    <Screen auth title={t('Welcome back')} subtitle={t(en.tagline)}>
-      <Card>
-        <SchoolEmailField
-          value={email}
-          onChangeText={setEmail}
-          editable={!busy}
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-        />
-        <PasswordField
-          inputRef={passwordRef}
-          onSubmitEditing={() => void login()}
-          label={t('Password')}
-          value={password}
-          onChangeText={setPassword}
-          editable={!busy}
-        />
-        {Boolean(error) && <Notice error text={t(error)} />}
-        <Button
-          fullWidth
-          title={t('Sign in')}
-          busy={busy}
-          onPress={() => void login()}
-        />
-        <Button
-          fullWidth
-          title={t('Create a school account')}
-          variant="ghost"
-          busy={busy}
-          onPress={() => router.push('/register')}
-        />
-        <Button
-          fullWidth
-          title={t('Reset password')}
-          variant="ghost"
-          busy={busy}
-          onPress={() => router.push('/recover')}
-        />
-      </Card>
+    <Screen auth title={t('Sign in to MicroHub')}>
+      <SchoolEmailField
+        value={email}
+        onChangeText={setEmail}
+        editable={!busy}
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+      />
+      <PasswordField
+        inputRef={passwordRef}
+        onSubmitEditing={() => void login()}
+        label={t('Password')}
+        value={password}
+        onChangeText={setPassword}
+        editable={!busy}
+      />
+      <Button
+        title={t('Reset password')}
+        variant="ghost"
+        disabled={busy}
+        onPress={() => router.push('/recover')}
+      />
+      {Boolean(error) && <Notice error text={t(error)} />}
+      <Button
+        fullWidth
+        title={t('Sign in')}
+        busy={busy}
+        onPress={() => void login()}
+      />
+      <Button
+        fullWidth
+        title={t('Create a school account')}
+        variant="ghost"
+        busy={busy}
+        onPress={() => router.push('/register')}
+      />
+      <Body>
+        {t(
+          'Verify your school email, then request membership. Approval is separate.',
+        )}
+      </Body>
     </Screen>
   );
 }

@@ -62,11 +62,11 @@ function navigationBrowser({ page, origin, basePath, email }) {
   return {
     async guest() {
       for (const [path, title] of [
-        ['/', 'Welcome back'],
-        ['/sign-in/', 'Welcome back'],
+        ['/', 'Sign in to MicroHub'],
+        ['/sign-in/', 'Sign in to MicroHub'],
         ['/register/', 'Join your club'],
         ['/recover/', 'Reset your password'],
-        ['/design-system/', 'Welcome back'],
+        ['/design-system/', 'Sign in to MicroHub'],
       ]) {
         await open(path);
         await heading(title).waitFor();
@@ -86,7 +86,7 @@ function navigationBrowser({ page, origin, basePath, email }) {
       await button('Sign out of this device').click();
       await wait('/sign-in');
       await page.reload();
-      await heading('Welcome back').waitFor();
+      await heading('Sign in to MicroHub').waitFor();
       assert.equal(
         await page.evaluate(
           (key) => localStorage.getItem(key),

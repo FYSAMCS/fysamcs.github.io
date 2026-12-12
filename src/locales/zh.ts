@@ -1,5 +1,12 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  'Foon Yew High School Seri Alam': '宽柔中学至达城分校',
+  'Computer Society': '电脑学会',
+  'MicroHub brings attendance, club updates and learning resources together.':
+    '在 MicroHub 签到、查看学会公告和获取学习资源。',
+  'Sign in to MicroHub': '登录 MicroHub',
+  'Verify your school email, then request membership. Approval is separate.':
+    '验证学校邮箱后，请另行申请入会，获批后即可使用会员功能。',
   'Page not found': '找不到页面',
   'Resource details': '资源详情',
   'Announcement details': '公告详情',

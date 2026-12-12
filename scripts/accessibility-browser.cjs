@@ -66,8 +66,8 @@ async function main() {
     );
     const results = [];
     for (const [language, emailLabel, passwordLabel, heading] of [
-      ['en', 'School email', 'Password', 'Welcome back'],
-      ['zh-Hans', '学校邮箱', '密码', '欢迎回来'],
+      ['en', 'School email', 'Password', 'Sign in to MicroHub'],
+      ['zh-Hans', '学校邮箱', '密码', '登录 MicroHub'],
     ]) {
       if (language !== 'en')
         await page

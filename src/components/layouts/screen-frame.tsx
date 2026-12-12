@@ -1,7 +1,6 @@
 import {
   useContext,
   useState,
-  useSyncExternalStore,
   type PropsWithChildren,
   type ReactNode,
   type Ref,
@@ -28,7 +27,8 @@ import {
 } from './layout-context';
 import { Campus } from '../illustrations/campus';
 import { ThemePicker } from '../theme-picker';
-import { MotionSweep, Reveal, useRouteMotion } from '../motion';
+import './workspace-styles';
+import { Reveal, useRouteMotion } from '../motion';
 import { Icon } from '../icon';
 import { makeStyles } from '../ui-styles';
 
@@ -45,17 +45,6 @@ export type ScreenProps = PropsWithChildren<{
   scrollRef?: Ref<React.ComponentRef<typeof ScrollView>>;
   onScroll?: ScrollViewProps['onScroll'];
 }>;
-
-function subscribeToViewport(onChange: () => void) {
-  if (typeof window === 'undefined') return () => {};
-  window.addEventListener('resize', onChange);
-  return () => window.removeEventListener('resize', onChange);
-}
-
-const viewportWidth = () => window.innerWidth;
-// The pre-rendered sign-in and registration pages use the single-column layout.
-const staticViewportWidth = () => 0;
-const noViewportSubscription = () => () => {};
 
 function ScreenBody({ children }: PropsWithChildren) {
   return children;
@@ -84,22 +73,11 @@ export function ScreenFrame({
   const shell = useContext(ShellContext);
   const [legacy] = useState(() => usingLegacyScreen(shell.workspace));
   const [measured, setMeasured] = useState(0);
-  const authWebWidth = useSyncExternalStore(
-    auth && Platform.OS === 'web'
-      ? subscribeToViewport
-      : noViewportSubscription,
-    auth && Platform.OS === 'web' ? viewportWidth : staticViewportWidth,
-    staticViewportWidth,
-  );
-  const screenWidth =
-    auth && Platform.OS === 'web' ? authWebWidth : shell.width || width;
-  const desktop = screenWidth >= theme.breakpoint.expanded;
-  const sideAuth = auth && desktop;
-  const gutters = desktop
-    ? theme.space.xl
-    : screenWidth >= theme.breakpoint.medium
-      ? theme.space.lg
-      : theme.space.md;
+  const screenWidth = shell.width || width;
+  const desktop = screenWidth >= 960;
+  const sideAuth = auth && desktop && Platform.OS !== 'web';
+  const gutters =
+    screenWidth >= 1280 ? 48 : desktop ? 32 : screenWidth >= 600 ? 24 : 16;
   const kind =
     layout ??
     (auth
@@ -111,22 +89,48 @@ export function ScreenFrame({
           : size === 'workspace'
             ? 'list'
             : 'detail');
-  const maxWidth = legacy
-    ? auth
-      ? theme.measure.workspace
-      : theme.measure[size]
-    : wideEditor && screenWidth >= 900
-      ? 1120
-      : sideAuth
-        ? 850
+  const maxWidth = auth
+    ? 960
+    : legacy
+      ? theme.measure[size]
+      : wideEditor && screenWidth >= 900
+        ? 1120
         : layoutWidths[kind];
   const contentWidth = Math.min(
     measured || Math.max(0, screenWidth - gutters * 2),
     maxWidth,
   );
-  const hero = auth || (dashboard && legacy);
+
   const FooterLayout =
     kind === 'editor' && !legacy ? EditorActionHost : ScreenBody;
+  const masthead = !shell.active && (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 8,
+        flexWrap: 'wrap',
+        width: '100%',
+        maxWidth,
+        alignSelf: 'center',
+      }}
+    >
+      <View style={{ flexGrow: 1, minWidth: 140 }}>{header ?? brand}</View>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          flexWrap: 'wrap',
+          maxWidth: '100%',
+        }}
+      >
+        {languageControl}
+        {auth && <ThemePicker compact short />}
+      </View>
+    </View>
+  );
   return (
     <SafeAreaView
       style={styles.safe}
@@ -152,8 +156,21 @@ export function ScreenFrame({
             contentContainerStyle={[
               styles.scroll,
               { paddingHorizontal: gutters },
+              auth && { paddingTop: 0 },
             ]}
           >
+            {auth && !shell.active && (
+              <View
+                style={{
+                  marginHorizontal: -gutters,
+                  paddingHorizontal: gutters,
+                  paddingVertical: 12,
+                  backgroundColor: theme.color.masthead,
+                }}
+              >
+                {masthead}
+              </View>
+            )}
             <Reveal
               testID="screen-content"
               variant="page"
@@ -164,52 +181,75 @@ export function ScreenFrame({
                 width: '100%',
                 maxWidth,
                 alignSelf: 'center',
-                gap: 28,
+                gap: 20,
               }}
             >
-              {!shell.active && (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <View style={{ flexGrow: 1, minWidth: 140 }}>
-                    {header ?? brand}
-                  </View>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 8,
-                      flexWrap: 'wrap',
-                      maxWidth: '100%',
-                    }}
-                  >
-                    {languageControl}
-                    {auth && <ThemePicker compact short />}
-                  </View>
-                </View>
-              )}
+              {!auth && masthead}
               <View
+                testID={auth ? 'access-layout' : undefined}
                 style={{
                   flexDirection: sideAuth ? 'row' : 'column',
-                  gap: sideAuth ? 28 : 24,
-                  alignItems: sideAuth ? 'center' : undefined,
-                  paddingVertical: sideAuth ? 20 : 0,
+                  gap: auth ? 24 : 16,
+                  alignItems: auth ? 'center' : 'stretch',
+                  paddingTop: auth ? 24 : 0,
                 }}
               >
+                {auth && !shell.active && (
+                  <View
+                    testID="operator"
+                    style={{
+                      width: '100%',
+                      maxWidth: 440,
+                      gap: 8,
+                      ...(sideAuth ? { flex: 1 } : {}),
+                    }}
+                  >
+                    <Text
+                      testID="school-name"
+                      style={[
+                        styles.title,
+                        {
+                          fontSize: sideAuth ? 40 : 30,
+                          lineHeight: sideAuth ? 48 : 38,
+                        },
+                      ]}
+                    >
+                      {t('Foon Yew High School Seri Alam')}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.heading,
+                        { color: theme.color.primaryDark },
+                      ]}
+                    >
+                      {t('Computer Society')}
+                    </Text>
+                    <Text style={[styles.body, { maxWidth: 380 }]}>
+                      {t(
+                        'MicroHub brings attendance, club updates and learning resources together.',
+                      )}
+                    </Text>
+                    {(sideAuth || Platform.OS === 'web') && (
+                      <View
+                        testID="campus-art"
+                        pointerEvents="none"
+                        aria-hidden
+                        style={{ marginTop: 24 }}
+                      >
+                        <Campus width={256} height={154} />
+                      </View>
+                    )}
+                  </View>
+                )}
                 <View
+                  testID={auth ? 'access-form' : undefined}
                   style={[
-                    styles.intro,
-                    hero && styles.hero,
-                    sideAuth && { flex: 1, minHeight: 168, padding: 20 },
+                    { gap: 16, minWidth: 0 },
+                    auth && { width: '100%', maxWidth: 440 },
+                    sideAuth && { flex: 1 },
                   ]}
                 >
-                  <View style={styles.heroCopy}>
+                  <View style={{ gap: 8 }}>
                     <Text
                       testID="screen-title"
                       aria-level={1}
@@ -217,39 +257,15 @@ export function ScreenFrame({
                       accessibilityRole="header"
                       style={[
                         styles.title,
-                        desktop && {
-                          fontSize: sideAuth ? 30 : 38,
-                          lineHeight: sideAuth ? 36 : 46,
-                        },
+                        desktop && { fontSize: 30, lineHeight: 38 },
                       ]}
                     >
                       {title}
                     </Text>
-                    <MotionSweep trigger={motionRoute?.key} />
                     {Boolean(subtitle) && (
                       <Text style={styles.body}>{subtitle}</Text>
                     )}
                   </View>
-                  {hero && (
-                    <View pointerEvents="none" style={styles.campus}>
-                      <Campus
-                        width={sideAuth ? 68 : 112}
-                        height={sideAuth ? 60 : 100}
-                      />
-                    </View>
-                  )}
-                </View>
-                <View
-                  style={[
-                    { gap: 20, minWidth: 0 },
-                    auth && {
-                      width: '100%',
-                      maxWidth: 440,
-                      alignSelf: 'center',
-                    },
-                    sideAuth && { flex: 1 },
-                  ]}
-                >
                   <View
                     onLayout={(event) =>
                       setMeasured(event.nativeEvent.layout.width)
@@ -264,9 +280,7 @@ export function ScreenFrame({
                     <View style={styles.privacy}>
                       <Icon name="shield" size={16} />
                       <Text style={styles.caption}>
-                        {t(
-                          'Private club · Verified school accounts                    ',
-                        )}
+                        {t('Private club · Verified school accounts')}
                       </Text>
                     </View>
                   )}

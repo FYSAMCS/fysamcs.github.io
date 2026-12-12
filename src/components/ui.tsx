@@ -40,11 +40,13 @@ import {
 export type InputHandle = React.ComponentRef<typeof TextInput>;
 
 export function Brand({
+  masthead = false,
   subtitle,
   compact = false,
 }: {
   subtitle?: string;
   compact?: boolean;
+  masthead?: boolean;
 }) {
   const { theme } = useTheme();
   const styles = makeStyles(theme);
@@ -58,13 +60,19 @@ export function Brand({
       )}
       <View style={styles.flex}>
         <Text
-          style={[styles.brand, compact && { fontSize: theme.type.heading }]}
+          style={[
+            styles.brand,
+            masthead && { fontSize: 22, color: theme.color.mastheadText },
+            compact && { fontSize: theme.type.heading },
+          ]}
         >
           MicroHub
         </Text>
-        <Text style={styles.brandSubtitle}>
-          {subtitle ?? t('Your school club, connected.')}
-        </Text>
+        {!masthead && (
+          <Text style={styles.brandSubtitle}>
+            {subtitle ?? t('Your school club, connected.')}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -73,7 +81,7 @@ export function Screen(props: ScreenProps) {
   return (
     <ScreenFrame
       {...props}
-      brand={<Brand />}
+      brand={<Brand masthead={props.auth} />}
       languageControl={<LanguageToggle />}
     />
   );
