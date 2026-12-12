@@ -599,7 +599,7 @@ export function MotionPressable({
       }}
       onPressIn={(event) => {
         setPressed(true);
-        move(0.96);
+        move(0.985);
         onPressIn?.(event);
       }}
       onPressOut={(event) => {

@@ -668,3 +668,7 @@ Updates and events use scoped rows with distinct detail headings. Calendar defau
 ### Campus desk · T09 · tools, forms and review
 
 All Tools groups club, personal and permitted management destinations. Membership approval now uses a consequence summary and confirmation for single as well as batch decisions. Editors identify required fields, resource saves announce upload activity, and attendance creation guards unsaved changes. TypeScript and seven targeted tests passed. Lint flagged the compact navigation reset, to be corrected in T10.
+
+### Campus desk · T10 · shared visual polish
+
+Adjusted existing theme colors, focus, responsive hierarchy, widths, rows, motion and control geometry. Fixed the compact navigation lint issue. Seven token, contrast, motion and style tests passed. The local candidate exports successfully. Full matrix, rendered refinements and acceptance notes are pending.

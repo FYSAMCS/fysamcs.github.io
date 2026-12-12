@@ -1,4 +1,5 @@
 import { classicComponent } from './component-variants';
+import { useContentWidth } from './layouts/layout-context';
 import { ScreenFrame, type ScreenProps } from './layouts/screen-frame';
 import { makeStyles } from './ui-styles';
 import { Link, type Href } from 'expo-router';
@@ -201,6 +202,7 @@ export function Heading({
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   const id = useId();
+  const wide = useContentWidth() >= 900;
   useEffect(() => {
     if (focus && Platform.OS === 'web') document.getElementById(id)?.focus();
   }, [focus, id]);
@@ -210,7 +212,7 @@ export function Heading({
       tabIndex={focus && Platform.OS === 'web' ? -1 : undefined}
       accessibilityRole="header"
       aria-level={2}
-      style={styles.heading}
+      style={[styles.heading, wide && { fontSize: 22, lineHeight: 30 }]}
     >
       {children}
     </Text>

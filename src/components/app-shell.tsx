@@ -104,9 +104,12 @@ function ResponsiveShell({ children }: PropsWithChildren) {
   const phone = width < 640;
   const desktop = width >= 1024;
   const compactMenu = phone && (width < 360 || fontScale > 1.2 || height < 400);
-  useEffect(() => {
+  const menuKey = compactMenu && member ? pathname : null;
+  const [previousMenuKey, setPreviousMenuKey] = useState(menuKey);
+  if (previousMenuKey !== menuKey) {
+    setPreviousMenuKey(menuKey);
     setMenu(false);
-  }, [pathname, compactMenu, member]);
+  }
   const rail = !desktop || collapsed;
   const editing = phone && Boolean(current && editors.has(current));
   const side = Boolean(active && member && !phone);

@@ -39,7 +39,7 @@ test('restores appearance and persists explicit selection', async () => {
   await waitFor(() =>
     expect(
       StyleSheet.flatten(screen.getByTestId('ink').props.style).color,
-    ).toBe('#F2F6FF'),
+    ).toBe('#F5FAFF'),
   );
   await fireEvent.press(
     screen.getByRole('radio', { name: 'light appearance' }),
@@ -68,7 +68,7 @@ test('storage failure does not prevent a usable in-session appearance change', a
   );
   await fireEvent.press(screen.getByRole('radio', { name: 'dark appearance' }));
   expect(StyleSheet.flatten(screen.getByTestId('ink').props.style).color).toBe(
-    '#F2F6FF',
+    '#F5FAFF',
   );
   await waitFor(() => expect(SecureStore.setItemAsync).toHaveBeenCalled());
 });

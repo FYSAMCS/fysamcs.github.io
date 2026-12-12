@@ -32,9 +32,9 @@ export const layoutWidths = {
   dashboard: 1200,
   list: 1200,
   detail: 760,
-  split: 1600,
+  split: 1200,
   editor: 720,
-  administration: 1520,
+  administration: 1200,
   authentication: 440,
   settings: 760,
 } as const;
