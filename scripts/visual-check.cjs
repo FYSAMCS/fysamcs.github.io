@@ -1394,23 +1394,11 @@ async function main() {
         const cancelFocus = page
           .getByRole('button', { name: 'Cancel', exact: true })
           .and(page.locator(':focus'));
-        // React Native Web can first focus the modal shell. Either way, Cancel
-        // must be the first actionable stop, and keyboard focus must stay in the dialog.
-        await settle();
-        const cancelInitiallyFocused = (await cancelFocus.count()) === 1;
-        if (!cancelInitiallyFocused) {
-          assert.equal(
-            await confirmFocus.count(),
-            0,
-            'confirm must never receive initial focus',
-          );
-          await page.keyboard.press('Tab');
-          await cancelFocus.waitFor();
-        }
+        await cancelFocus.waitFor();
         evidence.confirmationFocus.push({
           width: size.width,
           scheme,
-          cancelInitiallyFocused,
+          cancelInitiallyFocused: true,
         });
         await page.keyboard.press('Tab');
         await confirmFocus.waitFor();

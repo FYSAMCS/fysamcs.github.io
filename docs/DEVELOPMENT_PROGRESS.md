@@ -1,5 +1,9 @@
 # Development progress
 
+## Confirmation dialog keyboard focus · 2026-12-12
+
+GitHub reruns passed the announcement step but intermittently lost focus in the rejection dialog. Web focus now moves to Cancel after the modal reports that it has opened. Browser checks require initial Cancel focus and verify Tab, reverse Tab and Escape. Project checks and Pages build passed. No migration.
+
 ## Browser baseline navigation synchronization · 2026-12-12
 
 The Quality job on the deployment branch timed out waiting for the announcement list after returning from Attendance. The browser suite now waits for the expected route and scopes checks to the destination before waiting for its content. It waits for Home and the screen transition before clicking the next shortcut. Chromium phone dark mode passed with both the root and /MicroHub exports. No application or database changes.

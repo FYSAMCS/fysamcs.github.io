@@ -1,6 +1,6 @@
 import { useTheme } from '../theme/provider';
 import { useLanguage } from '../locales/provider';
-import { useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -40,6 +40,18 @@ export function ConfirmDialog({
   const titleId = useId();
   const trigger = useRef<HTMLElement | null>(null);
   const root = useRef<React.ComponentRef<typeof View>>(null);
+  const initialFocus = useRef<number | null>(null);
+  const focusCancelOnShow = useCallback(() => {
+    if (Platform.OS !== 'web') return;
+    initialFocus.current = requestAnimationFrame(() => {
+      initialFocus.current = null;
+      const container = root.current as unknown as HTMLElement | null;
+      const cancel = container?.querySelector<HTMLElement>(
+        '[data-testid="dialog-cancel"] button, [data-testid="dialog-cancel"] [role="button"]',
+      );
+      if (!cancel?.matches(':disabled,[aria-disabled="true"]')) cancel?.focus();
+    });
+  }, []);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     if (!visible) {
@@ -65,21 +77,13 @@ export function ConfirmDialog({
           item.tabIndex >= 0 &&
           item.getClientRects().length > 0,
       );
-    let restore: HTMLElement | null = null;
-    const timer = requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (
-        active instanceof HTMLElement &&
-        active !== document.body &&
-        !container()?.contains(active)
-      )
-        restore = active;
-      const cancel = container()?.querySelector<HTMLElement>(
-        '[data-testid="dialog-cancel"] button, [data-testid="dialog-cancel"] [role="button"]',
-      );
-      if (!cancel?.matches(':disabled,[aria-disabled="true"]')) cancel?.focus();
-      else controls()[0]?.focus();
-    });
+    const active = document.activeElement;
+    const restore =
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      !container()?.contains(active)
+        ? active
+        : null;
     const handle = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return;
       const items = controls();
@@ -97,7 +101,10 @@ export function ConfirmDialog({
     };
     document.addEventListener('keydown', handle, true);
     return () => {
-      cancelAnimationFrame(timer);
+      if (initialFocus.current !== null) {
+        cancelAnimationFrame(initialFocus.current);
+        initialFocus.current = null;
+      }
       document.removeEventListener('keydown', handle, true);
       const previous =
         restore ??
@@ -114,6 +121,7 @@ export function ConfirmDialog({
       visible={visible}
       transparent
       animationType="none"
+      onShow={focusCancelOnShow}
       onRequestClose={() => {
         if (!busy) onCancel();
       }}
