@@ -185,6 +185,7 @@ export function MonthCalendar({
             ['week', t('Week')],
             ['agenda', t('Agenda')],
           ]}
+          label={t('Calendar view')}
           value={view}
           onChange={(value) => selectView?.(value)}
         />
@@ -360,9 +361,11 @@ export function MonthCalendar({
         <Body>{t('Nothing scheduled on this day.')}</Body>
       )}
       <Button
-        title={t('Your club calendar')}
+        title={t('Club events')}
         variant="ghost"
-        onPress={() => router.push('/events')}
+        onPress={() =>
+          router.push({ pathname: '/events', params: { scope, day: selected } })
+        }
       />
     </Card>
   );

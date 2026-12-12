@@ -80,6 +80,7 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
           </CreationActions>
         )}
         <Choices
+          label={t('Attendance')}
           items={[
             ['now', t('Open now')],
             ['past', t('Session history')],
@@ -129,7 +130,13 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
               {result.data.slice(0, 20).map((s) => (
                 <SessionRow key={s.id}>
                   <Badge label={s.group_name ?? t('Big class')} />
-                  {s.personal && <Badge label={t(markLabel(s.personal))} />}
+                  <Badge
+                    label={
+                      s.personal
+                        ? t(markLabel(s.personal))
+                        : t('Check-in not required')
+                    }
+                  />
                   <NavigationRow
                     icon="attendance"
                     title={s.title}

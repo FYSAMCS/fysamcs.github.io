@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 
 import {
   Badge,
+  RowList,
+  ListItem,
   Body,
   Button,
   Card,
@@ -55,7 +57,7 @@ function Detail({ id, scope }: { id: string; scope: string }) {
 function Feed() {
   const params = useRouteParams('announcements');
   const scope = params.scope ?? 'all';
-  const { t } = useLanguage();
+  const { t, dueLabel } = useLanguage();
   const update = useUpdateListParams('announcements');
   const page = Number(params.page ?? 0);
   const setPage = (value: number) => update({ page: String(value) });
@@ -100,22 +102,29 @@ function Feed() {
           <Body>{t('No announcements on this page.')}</Body>
         </Card>
       )}
-      {items.slice(0, announcementsPageSize).map((item) =>
-        classic ? (
-          <AnnouncementCard key={item.id} item={item} />
-        ) : (
-          <Card key={item.id}>
-            <NavigationRow
-              icon="announcement"
-              title={item.title}
-              subtitle={item.group_name ?? t('Big class')}
-              href={{
-                pathname: '/announcements',
-                params: { id: item.id, scope },
-              }}
-            />
-          </Card>
-        ),
+      {items.length > 0 && (
+        <RowList>
+          {items.slice(0, announcementsPageSize).map((item) =>
+            classic ? (
+              <AnnouncementCard key={item.id} item={item} />
+            ) : (
+              <ListItem key={item.id}>
+                <NavigationRow
+                  icon="announcement"
+                  title={item.title}
+                  subtitle={[
+                    item.group_name ?? t('Big class'),
+                    dueLabel(item.published_at),
+                  ].join(' · ')}
+                  href={{
+                    pathname: '/announcements',
+                    params: { id: item.id, scope },
+                  }}
+                />
+              </ListItem>
+            ),
+          )}
+        </RowList>
       )}
       <Paging
         page={page}
@@ -136,7 +145,10 @@ export default function Announcements() {
   const { t } = useLanguage();
   const { id, scope } = useRouteParams('announcements');
   return (
-    <Screen layout={id ? 'detail' : 'list'} title={t('Announcements')}>
+    <Screen
+      layout={id ? 'detail' : 'list'}
+      title={t(id ? 'Announcement details' : 'Announcements')}
+    >
       <ListBackButton route="announcements" detail={Boolean(id)} />
       <Access route="announcements">
         {({ profile }) =>

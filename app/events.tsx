@@ -23,6 +23,8 @@ import {
   Screen,
   Notice,
   Badge,
+  RowList,
+  ListItem,
 } from '../src/components/ui';
 import { useClassGroups } from '../src/features/class-scope';
 import { Paging, FetchState } from '../src/components/form-controls';
@@ -72,6 +74,9 @@ function Calendar({ teach }: { teach: boolean }) {
           change={(value) => update({ day: value || undefined, page: '0' })}
         />
       </Card>
+      {groups.error && (
+        <FetchState error={groups.error} retry={groups.refresh} />
+      )}
       {!events.data ? (
         <FetchState error={events.error} retry={events.refresh} />
       ) : (
@@ -81,28 +86,32 @@ function Calendar({ teach }: { teach: boolean }) {
               <Body>{t('No events in this view.')}</Body>
             </Card>
           )}
-          {events.data.slice(0, 20).map((e) =>
-            classic ? (
-              <EventCard key={e.id} e={e} teach={teach} />
-            ) : (
-              <Card key={e.id}>
-                <NavigationRow
-                  icon="calendar"
-                  title={e.title}
-                  subtitle={
-                    dueLabel(e.starts_at) +
-                    ' · ' +
-                    (e.cancelled
-                      ? t('Cancelled')
-                      : (e.group_name ?? t('Big class')))
-                  }
-                  href={{
-                    pathname: '/events',
-                    params: { id: e.id, scope, day: eventDay(e) },
-                  }}
-                />
-              </Card>
-            ),
+          {events.data.length > 0 && (
+            <RowList>
+              {events.data.slice(0, 20).map((e) =>
+                classic ? (
+                  <EventCard key={e.id} e={e} teach={teach} />
+                ) : (
+                  <ListItem key={e.id}>
+                    <NavigationRow
+                      icon="calendar"
+                      title={e.title}
+                      subtitle={
+                        dueLabel(e.starts_at) +
+                        ' · ' +
+                        (e.cancelled
+                          ? t('Cancelled')
+                          : (e.group_name ?? t('Big class')))
+                      }
+                      href={{
+                        pathname: '/events',
+                        params: { id: e.id, scope, day: eventDay(e) },
+                      }}
+                    />
+                  </ListItem>
+                ),
+              )}
+            </RowList>
           )}
           <Paging page={page} count={events.data.length} onChange={setPage} />
         </>
@@ -177,7 +186,10 @@ export default function Events() {
   const { t } = useLanguage();
   const { id, scope, day } = useRouteParams('events');
   return (
-    <Screen layout={id ? 'detail' : 'list'} title={t('Club events')}>
+    <Screen
+      layout={id ? 'detail' : 'list'}
+      title={t(id ? 'Event details' : 'Club events')}
+    >
       <ListBackButton route="events" detail={Boolean(id)} />
       <Access route="events">
         {(user) =>

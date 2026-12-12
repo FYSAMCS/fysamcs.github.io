@@ -26,7 +26,6 @@ import {
   Screen,
   Avatar,
   Badge,
-  SectionTitle,
   RowList,
   ListItem,
 } from '../src/components/ui';
@@ -110,27 +109,26 @@ function Directory({
       counter.current++;
     };
   }, [load]);
+  function findMembers() {
+    if (busy) return;
+    if (page === 0 && search === query) void load();
+    else {
+      setPage(0);
+      setSearch(query);
+    }
+  }
   return (
     <>
       <Card>
-        <SectionTitle icon="search">{t('Find your people')}</SectionTitle>
         <Field
           label={t('Search name or student ID')}
+          returnKeyType="search"
+          onSubmitEditing={findMembers}
           value={query}
           onChangeText={setQuery}
           maxLength={100}
         />
-        <Button
-          title={t('Search members')}
-          busy={busy}
-          onPress={() => {
-            if (page === 0 && search === query) void load();
-            else {
-              setPage(0);
-              setSearch(query);
-            }
-          }}
-        />
+        <Button title={t('Search members')} busy={busy} onPress={findMembers} />
       </Card>
       {busy ? (
         <Loading />
@@ -221,12 +219,7 @@ function Directory({
 export default function Members() {
   const { t } = useLanguage();
   return (
-    <Screen
-      layout="list"
-      size="data"
-      title={t('Member directory')}
-      subtitle={t('Your club community')}
-    >
+    <Screen layout="list" size="data" title={t('Member directory')}>
       <Access route="members">
         {(identity) => (
           <Directory

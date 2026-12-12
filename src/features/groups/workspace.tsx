@@ -344,6 +344,8 @@ export function GroupWorkspace({
                 <Button
                   key={g.id}
                   title={g.name}
+                  selected={g.id === group?.id}
+                  icon={g.id === group?.id ? 'check' : undefined}
                   variant={g.id === group?.id ? 'primary' : 'secondary'}
                   onPress={() => pickGroup(g)}
                 />

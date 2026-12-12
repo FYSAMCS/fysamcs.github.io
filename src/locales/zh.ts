@@ -1,5 +1,7 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  'Calendar view': '日历视图',
+  'Check-in not required': '无需签到',
   'No resources match your search.': '没有符合搜索条件的资源。',
   Menu: '菜单',
   'Close menu': '关闭菜单',

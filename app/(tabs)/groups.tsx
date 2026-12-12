@@ -16,7 +16,7 @@ export default function Groups() {
     !classic && !managing && from === 'manage' && !!scope;
   return (
     <Screen
-      layout={managing ? 'administration' : 'detail'}
+      layout={managing ? 'administration' : 'list'}
       size="workspace"
       title={t(managing ? 'Group maintenance' : 'My group')}
     >
@@ -27,7 +27,11 @@ export default function Groups() {
           ) : (
             <>
               <GroupWorkspace
-                key={identity.profile.id + (managing ? ':manage' : '')}
+                key={
+                  identity.profile.id +
+                  identity.role +
+                  (managing ? ':manage' : '')
+                }
                 user={identity.profile.id}
                 root={identity.role === 'super_admin'}
                 scope={scope}

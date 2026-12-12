@@ -141,6 +141,7 @@ export function AttendanceSession({ id }: { id: string }) {
             )}
           />
         )}
+        {!s.personal && <Body>{t('Check-in not required')}</Body>}
         {s.checked_at && (
           <Body>
             {t('Check-in receipt')} · {dueLabel(s.checked_at)}

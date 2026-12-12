@@ -660,3 +660,7 @@ Home keeps the legacy flag and identity gate. Today separates personal work from
 ### Campus desk · T07 · A07, H02
 
 Shared primary navigation now uses Home, Resources, Attendance, My group and All Tools. Kept learning and retired redirects, permission-filtered desktop shortcuts, large-text menu, resource favorite/offline behavior and query parameters. Search distinguishes empty results. TypeScript, 20 navigation/cache/search tests and 18 Chromium desktop checks passed. Phone and legacy checks follow.
+
+### Campus desk · T08 · H02–03
+
+Updates and events use scoped rows with distinct detail headings. Calendar defaults to agenda on small screens, keeps explicit day/view and links to filtered events. Groups mark the selected group, attendance distinguishes null personal status and member search supports Enter. TypeScript and four calendar, community and member tests passed. Browser regression remains open.
