@@ -1,5 +1,11 @@
 # Development progress
 
+## Repository frontend skill
+
+Branch `codex/frontend-skill` installs the official OpenAI frontend skill under `.agents/skills/frontend-skill/`. The [reference article](https://developers.openai.com/blog/designing-delightful-frontends-with-gpt-5-4) points to a path removed from upstream main. The three files match the Git blob IDs in [the last upstream revision before removal](https://github.com/openai/skills/tree/30444aed500c00c85294d12074f6e3ee794f808a/skills/.curated/frontend-skill). The package has a narrow formatting exclusion to preserve upstream bytes.
+
+On Codex Cloud, CLI 0.172.0-alpha.2 listed the enabled skill with repository scope from the root and app subdirectory. A read-only explicit skill invocation injected the complete instructions into a loopback model request. The live model attempt was blocked by an expired Codex sign-in token. A fresh Cloud task must check out a branch containing the package.
+
 ## Attendance code recovery and staff exemption release
 
 Production migration `20261212103751_attendance_recovery_and_exemption.sql` is applied. Before and after, production retained 3 sessions and 6 attendance records. Verified administrator exemption and that the private code function has no authenticated or anonymous direct access.

@@ -4,3 +4,5 @@ package-lock.json
 docs/SOURCE_REQUIREMENTS.zh-CN.txt
 supabase/migrations
 supabase/tests
+# Preserve the official frontend skill bundle byte for byte.
+.agents/skills/frontend-skill/
