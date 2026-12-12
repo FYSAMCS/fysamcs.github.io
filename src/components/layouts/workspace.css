@@ -31,3 +31,17 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 2px #fff;
 }
+@media (max-width: 359px) {
+  [data-testid='email-pair'] {
+    flex-direction: column;
+  }
+  [data-testid='email-pair'] input {
+    border-radius: 6px !important;
+    flex: auto !important;
+  }
+  [data-testid='email-pair'] input + * {
+    border: 0;
+    padding: 4px 0;
+    background: transparent;
+  }
+}

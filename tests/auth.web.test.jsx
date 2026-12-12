@@ -8,10 +8,12 @@ import Register from '../app/register';
 import Recover from '../app/recover';
 import { Screen } from '../src/components/ui';
 
+jest.mock('../src/components/layouts/workspace.css', () => ({}));
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => ({}),
   Redirect: () => null,
+  Link: ({ children, href }) => <a href={href}>{children}</a>,
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }) => <div>{children}</div>,

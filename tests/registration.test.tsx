@@ -134,9 +134,12 @@ test('existing verification code can be resumed without registering again', asyn
     screen.getByLabelText('School email'),
     'sa000001@foonyewsa.edu.my',
   );
+  await fireEvent.press(screen.getByRole('button', { name: 'I have a code' }));
+  expect(screen.queryByLabelText('Password')).toBeNull();
   await fireEvent.press(
-    screen.getByRole('button', { name: 'I already have a verification code' }),
+    screen.getByRole('button', { name: 'Continue to verification' }),
   );
+  expect(signUp).not.toHaveBeenCalled();
   await fireEvent.changeText(
     screen.getByLabelText('Verification code'),
     '123456',
@@ -167,4 +170,25 @@ test('keyboard submit and pasted spaced OTP retain the verified signup flow', as
     }),
   );
   expect(router.replace).toHaveBeenCalledWith('/');
+});
+
+test('resume from an empty form needs only a school address and never sends a code', async () => {
+  await render(<Register />);
+  await fireEvent.press(screen.getByRole('button', { name: 'I have a code' }));
+  const proceed = screen.getByRole('button', {
+    name: 'Continue to verification',
+  });
+  expect(screen.queryByLabelText('Password')).toBeNull();
+  await fireEvent.press(proceed);
+  expect(screen.getByLabelText('School email').props['aria-invalid']).toBe(
+    true,
+  );
+  await fireEvent.changeText(
+    screen.getByLabelText('School email'),
+    ' school.office ',
+  );
+  await fireEvent.press(proceed);
+  expect(screen.getByLabelText('Verification code')).toBeTruthy();
+  expect(signUp).not.toHaveBeenCalled();
+  expect(verifyOtp).not.toHaveBeenCalled();
 });

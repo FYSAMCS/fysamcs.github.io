@@ -270,7 +270,7 @@ export function ScreenFrame({
                     onLayout={(event) =>
                       setMeasured(event.nativeEvent.layout.width)
                     }
-                    style={{ gap: 20, minWidth: 0 }}
+                    style={{ gap: auth ? 12 : 20, minWidth: 0 }}
                   >
                     <ContentWidth.Provider value={contentWidth}>
                       {children}

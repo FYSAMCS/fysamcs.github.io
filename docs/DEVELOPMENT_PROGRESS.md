@@ -644,3 +644,7 @@ Root route metadata supplies localized task titles without query values. The sha
 ### Campus desk · T03 · A01–02, A06
 
 Shared entry frame and sign-in now show operator, purpose and approval sequence. Static web CSS keeps two top-aligned columns at 960px and removes the bundled campus illustration on smaller screens. The native frame reuses the same controls and copy. TypeScript, Pages export and four local guest captures (EN/ZH at 360 and 1440) passed. Next tighten recovery placement and field feedback.
+
+### Campus desk · T04 · A03–05
+
+Shared field state keeps localized input problems separate from service failures and moves focus to the invalid control. Registration now resumes from email alone. Password recovery and code submission retain their original auth methods. TypeScript, 46 targeted native/validation tests and 5 web tests passed after isolating CSS from Jest. The intercepted Chromium flow verified titles with Back, localized entry, first-error focus and association, pasted school address and zero auth calls on invalid inputs or resume at 360 and 1440.

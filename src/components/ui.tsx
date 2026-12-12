@@ -624,7 +624,10 @@ export function Field({
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <View style={suffix && styles.inputWithSuffix}>
+      <View
+        testID={suffix ? 'email-pair' : undefined}
+        style={suffix && styles.inputWithSuffix}
+      >
         <TextInput
           {...props}
           ref={inputRef}
@@ -663,15 +666,15 @@ export function Field({
           </Text>
         )}
       </View>
-      {error && (
-        <View nativeID={id + '-error'}>
-          <Notice text={error} error />
-        </View>
-      )}
       {hint && (
         <Text nativeID={id + '-hint'} style={styles.caption}>
           {hint}
         </Text>
+      )}
+      {error && (
+        <View nativeID={id + '-error'}>
+          <Notice text={error} error />
+        </View>
       )}
     </View>
   );
@@ -686,6 +689,10 @@ export function SchoolEmailField({
     <Field
       {...props}
       label={t('School email')}
+      hint={
+        props.hint ??
+        t('Enter the part before @ or paste your full school email.')
+      }
       value={schoolEmailInput(value)}
       onChangeText={(text) => onChangeText?.(schoolEmailInput(text))}
       suffix={SCHOOL_EMAIL_SUFFIX}
@@ -702,6 +709,8 @@ export function PasswordField({
   onChangeText,
   editable = true,
   creating = false,
+  error,
+  action,
   inputRef,
   onSubmitEditing,
 }: {
@@ -710,6 +719,8 @@ export function PasswordField({
   onChangeText: (value: string) => void;
   editable?: boolean;
   creating?: boolean;
+  error?: string;
+  action?: React.ReactNode;
   inputRef?: React.RefObject<InputHandle | null>;
   onSubmitEditing?: () => void;
 }) {
@@ -723,12 +734,27 @@ export function PasswordField({
   const styles = makeStyles(theme);
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+        }}
+      >
+        <Text style={styles.label}>{label}</Text>
+        {action}
+      </View>
       <View style={styles.passwordWrap}>
         <TextInput
           ref={ref}
           accessibilityLabel={label}
-          aria-describedby={creating ? hintId : undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={
+            [error && hintId + '-error', creating && hintId]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
           value={value}
           onChangeText={onChangeText}
           editable={editable}
@@ -743,6 +769,7 @@ export function PasswordField({
           style={[
             styles.input,
             styles.passwordInput,
+            !!error && { borderColor: theme.color.error },
             !editable && styles.readOnly,
             focused && styles.focused,
           ]}
@@ -765,6 +792,11 @@ export function PasswordField({
           />
         </MotionPressable>
       </View>
+      {error && (
+        <View nativeID={hintId + '-error'}>
+          <Notice error text={error} />
+        </View>
+      )}
       {creating && (
         <Text nativeID={hintId} style={styles.caption}>
           {t('At least 8 characters')}
@@ -780,7 +812,7 @@ export function AuthSteps({ step }: { step: 1 | 2 }) {
   return (
     <View
       style={styles.steps}
-      accessibilityLabel={`Step ${step} of 2: ${step === 1 ? t('Create account') : t('Verify email')}`}
+      accessibilityLabel={t('Step {step} of 2').replace('{step}', String(step))}
     >
       {['Account', 'Verify email'].map((label, index) => (
         <View key={label} style={styles.step}>
@@ -809,7 +841,7 @@ export function AuthSteps({ step }: { step: 1 | 2 }) {
               },
             ]}
           >
-            {label}
+            {t(label)}
           </Text>
           {index === 0 && <View style={styles.stepLine} />}
         </View>

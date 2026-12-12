@@ -1,10 +1,12 @@
+import { useFieldProblem } from '../src/features/account/field-problem';
 import { signinDestination } from '../src/navigation/routes';
 import { useLanguage } from '../src/locales/provider';
 import { useBusy } from '../src/features/busy';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
-import type { InputHandle } from '../src/components/ui';
+import { Redirect, Link, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useTheme } from '../src/theme/provider';
+import { Platform, View } from 'react-native';
+
 import {
   Button,
   Body,
@@ -24,9 +26,20 @@ import {
 
 export default function SignIn() {
   const { t } = useLanguage();
+  const { theme } = useTheme();
+  const linkStyle = {
+    fontFamily: theme.font,
+    fontSize: 16,
+    fontWeight: '600',
+    color: theme.color.primaryDark,
+    textDecorationLine: 'underline',
+    lineHeight: 24,
+    paddingVertical: 10,
+  } as const;
   const params = useLocalSearchParams();
   const { session, recovery } = useSession();
-  const passwordRef = useRef<InputHandle>(null);
+
+  const fields = useFieldProblem();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { busy, start, finish } = useBusy();
@@ -39,12 +52,13 @@ export default function SignIn() {
   if (session) return <Redirect href={signinDestination(params)} />;
   const login = async () => {
     setError('');
+    fields.clear();
     if (!isSchoolEmail(completeSchoolEmail(email))) {
-      setError(SCHOOL_EMAIL_HINT);
+      fields.report('email', SCHOOL_EMAIL_HINT);
       return;
     }
     if (!password) {
-      setError('Enter your password.');
+      fields.report('password', 'Enter your password.');
       return;
     }
     if (!start()) return;
@@ -64,25 +78,26 @@ export default function SignIn() {
     <Screen auth title={t('Sign in to MicroHub')}>
       <SchoolEmailField
         value={email}
-        onChangeText={setEmail}
+        {...fields.bind('email', setEmail)}
         editable={!busy}
         returnKeyType="next"
         submitBehavior="submit"
-        onSubmitEditing={() => passwordRef.current?.focus()}
+        onSubmitEditing={() => fields.password.current?.focus()}
       />
       <PasswordField
-        inputRef={passwordRef}
+        action={
+          !busy && (
+            <Link href="/recover" style={linkStyle}>
+              {t('Reset password')}
+            </Link>
+          )
+        }
+
         onSubmitEditing={() => void login()}
         label={t('Password')}
         value={password}
-        onChangeText={setPassword}
+        {...fields.bind('password', setPassword)}
         editable={!busy}
-      />
-      <Button
-        title={t('Reset password')}
-        variant="ghost"
-        disabled={busy}
-        onPress={() => router.push('/recover')}
       />
       {Boolean(error) && <Notice error text={t(error)} />}
       <Button
@@ -91,18 +106,24 @@ export default function SignIn() {
         busy={busy}
         onPress={() => void login()}
       />
-      <Button
-        fullWidth
-        title={t('Create a school account')}
-        variant="ghost"
-        busy={busy}
-        onPress={() => router.push('/register')}
-      />
-      <Body>
-        {t(
-          'Verify your school email, then request membership. Approval is separate.',
+      <View
+        style={{
+          borderTopWidth: 1,
+          borderColor: theme.color.border,
+          paddingTop: 4,
+        }}
+      >
+        {!busy && (
+          <Link href="/register" style={linkStyle}>
+            {t('Create a school account')}
+          </Link>
         )}
-      </Body>
+        <Body>
+          {t(
+            'Verify your school email, then request membership. Approval is separate.',
+          )}
+        </Body>
+      </View>
     </Screen>
   );
 }

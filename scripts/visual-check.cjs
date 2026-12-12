@@ -690,6 +690,8 @@ async function main() {
         await themeChoice.selectOption('system');
         assert.equal(await themeChoice.inputValue(), 'system');
         await settle();
+        if (size.name === 'phone' || size.name === 'desktop')
+          await require('./entry-browser.cjs').checkEntry(page);
         const emailInput = page
           .getByLabel('School email', { exact: true })
           .filter({ visible: true });
@@ -820,7 +822,9 @@ async function main() {
         await passwordInput.blur();
         await page.mouse.move(0, 0);
         await snapshot('sign-in');
-        await click('Create a school account');
+        await page
+          .getByRole('link', { name: 'Create a school account' })
+          .click();
         await page.getByText('Join your club', { exact: true }).waitFor();
         await page
           .getByLabel('School email', { exact: true })

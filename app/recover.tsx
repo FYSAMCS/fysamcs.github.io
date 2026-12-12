@@ -1,3 +1,4 @@
+import { useFieldProblem } from '../src/features/account/field-problem';
 import { useLanguage } from '../src/locales/provider';
 import { useBusy } from '../src/features/busy';
 import { router } from 'expo-router';
@@ -5,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import {
   Button,
-  Card,
   Field,
   Heading,
   Notice,
@@ -45,6 +45,7 @@ function invalidOtp(error: unknown) {
 export default function Recover() {
   const { t } = useLanguage();
   const { recovery, setRecovery, session } = useSession();
+  const fields = useFieldProblem();
   const [email, setEmail] = useState('');
   const [token, setToken] = useState('');
   const [password, setPassword] = useState('');
@@ -70,12 +71,14 @@ export default function Recover() {
   const submit = async () => {
     if (!start()) return;
     setMessage('');
+    fields.clear();
     setFailed(false);
     try {
       if (recovery) {
         if (!passwordSaved) {
           const invalidPassword = passwordError(password);
-          if (invalidPassword) throw new Error(invalidPassword);
+          if (invalidPassword)
+            return fields.report('password', invalidPassword);
           const { error } = await passwordRecoveryClient().auth.updateUser({
             password,
           });
@@ -112,18 +115,19 @@ export default function Recover() {
         setRecovery(true);
       } else if (sent) {
         if (!validOtp(token))
-          throw new Error('Enter the six-digit recovery code.');
+          return fields.report('code', 'Enter the six-digit recovery code.');
         const { error } = await passwordRecoveryClient().auth.verifyOtp({
           email: completeSchoolEmail(email),
           token,
           type: 'recovery',
         });
-        if (error) throw invalidOtp(error) ? new Error(expiredCode) : error;
+        if (invalidOtp(error)) return fields.report('code', expiredCode);
+        if (error) throw error;
         setToken('');
         setRecovery(true);
       } else {
         if (!isSchoolEmail(completeSchoolEmail(email)))
-          throw new Error(SCHOOL_EMAIL_HINT);
+          return fields.report('email', SCHOOL_EMAIL_HINT);
         const { error } = await client().auth.resetPasswordForEmail(
           completeSchoolEmail(email),
         );
@@ -161,120 +165,119 @@ export default function Recover() {
       title={t('Reset your password')}
       subtitle={t('Use the code in your school email on this device.')}
     >
-      <Card>
-        {!classic && (
-          <Heading>
-            {t(
-              recovery
-                ? 'Choose a new password'
-                : openingLink
-                  ? 'Confirm your recovery link'
-                  : sent
-                    ? 'Enter your recovery code'
-                    : 'Request a recovery code',
-            )}
-          </Heading>
-        )}
-        {recovery ? (
-          passwordSaved ? (
-            <Notice
-              text={t(
-                'Password saved. Finish signing out before signing in again.',
-              )}
-            />
-          ) : (
-            <PasswordField
-              onSubmitEditing={() => void submit()}
-              label={t('New password')}
-              value={password}
-              onChangeText={setPassword}
-              editable={!busy}
-              creating
-            />
-          )
-        ) : openingLink ? (
+      {!classic && (
+        <Heading>
+          {t(
+            recovery
+              ? 'Choose a new password'
+              : openingLink
+                ? 'Confirm your recovery link'
+                : sent
+                  ? 'Enter your recovery code'
+                  : 'Request a recovery code',
+          )}
+        </Heading>
+      )}
+      {recovery ? (
+        passwordSaved ? (
           <Notice
-            text={t('Continue to verify this link and choose a new password.')}
+            text={t(
+              'Password saved. Finish signing out before signing in again.',
+            )}
           />
         ) : (
-          <>
-            <SchoolEmailField
-              value={email}
-              onChangeText={setEmail}
-              editable={!sent && !busy}
-              returnKeyType="go"
-              onSubmitEditing={() => {
-                if (!busy && !sent) void submit();
-              }}
-            />
-            {sent && (
-              <>
-                <Notice
-                  text={t(
-                    'If this account exists, a recovery code has been sent. It expires in 10 minutes.',
-                  )}
-                />
-                <Field
-                  label={t('Recovery code')}
-                  editable={!busy}
-                  value={token}
-                  onChangeText={(value) =>
-                    setToken(value.replace(/\D/g, '').slice(0, 6))
-                  }
-                  returnKeyType="done"
-                  onSubmitEditing={() => {
-                    if (!busy) void submit();
-                  }}
-                  keyboardType="number-pad"
-                  autoComplete="one-time-code"
-                />
-              </>
-            )}
-          </>
-        )}
-        {Boolean(message) && (
-          <Notice error={failed || message === expiredLink} text={t(message)} />
-        )}
-        <Button
-          fullWidth
-          title={
-            recovery
-              ? passwordSaved
-                ? t('Retry sign out')
-                : t('Save password and sign out')
-              : openingLink
-                ? t('Verify recovery link')
-                : sent
-                  ? t('Verify recovery code')
-                  : t('Send recovery code')
-          }
-          busy={busy}
-          onPress={() => void submit()}
+          <PasswordField
+            onSubmitEditing={() => void submit()}
+            label={t('New password')}
+            value={password}
+            {...fields.bind('password', setPassword)}
+            editable={!busy}
+            creating
+          />
+        )
+      ) : openingLink ? (
+        <Notice
+          text={t('Continue to verify this link and choose a new password.')}
         />
-        {(sent || openingLink) && !recovery && (
-          <Button
-            fullWidth
-            title={t('Request a new recovery code')}
-            variant="ghost"
-            busy={busy}
-            onPress={() => {
-              setSent(false);
-              setOpeningLink(false);
-              linkToken.current = null;
-              setToken('');
-              setMessage('');
-              setFailed(false);
+      ) : (
+        <>
+          <SchoolEmailField
+            value={email}
+            {...fields.bind('email', setEmail)}
+            editable={!sent && !busy}
+            returnKeyType="go"
+            onSubmitEditing={() => {
+              if (!busy && !sent) void submit();
             }}
           />
-        )}
+          {sent && (
+            <>
+              <Notice
+                text={t(
+                  'If this account exists, a recovery code has been sent. It expires in 10 minutes.',
+                )}
+              />
+              <Field
+                label={t('Recovery code')}
+                editable={!busy}
+                value={token}
+                {...fields.bind('code', (value) =>
+                  setToken(value.replace(/\D/g, '').slice(0, 6)),
+                )}
+                returnKeyType="done"
+                onSubmitEditing={() => {
+                  if (!busy) void submit();
+                }}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+              />
+            </>
+          )}
+        </>
+      )}
+      {Boolean(message) && (
+        <Notice error={failed || message === expiredLink} text={t(message)} />
+      )}
+      <Button
+        fullWidth
+        title={
+          recovery
+            ? passwordSaved
+              ? t('Retry sign out')
+              : t('Save password and sign out')
+            : openingLink
+              ? t('Verify recovery link')
+              : sent
+                ? t('Verify recovery code')
+                : t('Send recovery code')
+        }
+        busy={busy}
+        onPress={() => void submit()}
+      />
+      {(sent || openingLink) && !recovery && (
         <Button
           fullWidth
-          title={t('Back to sign in')}
+          title={t('Request a new recovery code')}
           variant="ghost"
           busy={busy}
-          onPress={() => void cancel()}
+          onPress={() => {
+            setSent(false);
+            setOpeningLink(false);
+            linkToken.current = null;
+            setToken('');
+            setMessage('');
+            fields.clear();
+            setFailed(false);
+          }}
         />
-      </Card>
+      )}
+      <Button
+        fullWidth
+        title={t('Back to sign in')}
+        variant="ghost"
+        busy={busy}
+        onPress={() => void cancel()}
+      />
     </Screen>
   );
 }

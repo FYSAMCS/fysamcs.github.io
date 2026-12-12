@@ -1,5 +1,12 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  'Enter the part before @ or paste your full school email.':
+    '输入 @ 前的部分，或粘贴完整学校邮箱。',
+  'Step {step} of 2': '第 {step} 步，共 2 步',
+  'Resume verification': '继续验证邮箱',
+  'I have a code': '我已有验证码',
+  'Continue to verification': '继续输入验证码',
+  'Enter the email that received your code.': '请输入接收验证码的学校邮箱。',
   'Foon Yew High School Seri Alam': '宽柔中学至达城分校',
   'Computer Society': '电脑学会',
   'MicroHub brings attendance, club updates and learning resources together.':
