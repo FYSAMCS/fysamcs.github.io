@@ -1,3 +1,4 @@
+import type { Column } from './register-model';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -66,6 +67,7 @@ type Responses = {
   attendance_open: string | null;
   attendance_open_test: string | null;
   attendance_edit: null;
+  attendance_register: Column[];
   attendance_control: string | null;
   attendance_correct: null;
   attendance_correct_students: null;

@@ -10,6 +10,7 @@ export default function AttendancePage() {
         {(u) => (
           <AttendanceOverview
             key={u.profile.id}
+            role={u.role}
             teach={u.role === 'super_admin'}
           />
         )}

@@ -1,3 +1,6 @@
+import { router } from 'expo-router';
+import { Platform } from 'react-native';
+import { dateInput } from '../../lib/malaysia-time';
 import { StaffAttendance } from './staff';
 import {
   StudentChoice,
@@ -198,6 +201,23 @@ export function AttendanceSession({ id }: { id: string }) {
             onPress={() => setControl('close')}
           />
         </Card>
+      )}
+      {Platform.OS === 'web' && s.manager && s.session_type && (
+        <Button
+          variant="secondary"
+          title={language === 'zh' ? '打开电子表格' : 'Open spreadsheet'}
+          onPress={() =>
+            router.push({
+              pathname: '/attendance',
+              params: {
+                view: 'sheet',
+                day: dateInput(s.opened).slice(0, 10),
+                mode: s.session_type!,
+                ...(s.group_id ? { scope: s.group_id } : {}),
+              },
+            })
+          }
+        />
       )}
       <Messages action={act} />
       {s.manager && roster && (

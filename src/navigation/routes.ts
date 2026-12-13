@@ -102,7 +102,13 @@ export const routes = {
     'attendance',
     'member',
     '/',
-    { view: oneOf('now', 'past'), page },
+    {
+      view: oneOf('now', 'past', 'sheet'),
+      page,
+      scope: uuid,
+      day: (v) => /^\d{4}-\d{2}-\d{2}$/.test(v),
+      mode: oneOf('official', 'test'),
+    },
   ),
   'attendance-new': route(
     '/attendance-new',

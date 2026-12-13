@@ -704,3 +704,7 @@ Migration 20261213000200_attendance_register.sql adds frozen rows, role-scoped r
 ### Attendance 2.0 · 3 · codex/attendance-workbook
 
 Server scopes gate creation for leaders and Admin. Added test mode, separate manual staff submission and receipt handling. PGlite attendance and batch suites passed (4 cases). Browser verification pending. Next: desktop register.
+
+### Attendance 2.0 · 4–5 · codex/attendance-workbook
+
+Web register with scoped incremental polls, live selection, version checks, filters, sticky identity columns, 50-row pages and narrow layout. Session links retain date and group. Native app keeps session controls. Browser acceptance pending. Next: export and cleanup.
