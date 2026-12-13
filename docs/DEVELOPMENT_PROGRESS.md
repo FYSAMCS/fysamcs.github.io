@@ -688,3 +688,7 @@ The browser trace attributed layout movement to mounting the header and renderin
 ### Campus desk · T11 · handoff and open gates
 
 Final npm run check passed again (123 app, five web and 48 isolated DB tests, typecheck, lint and Prettier). Rebuilt Pages and both native bundles. Both desktop schemes, Firefox and WebKit smoke checks, 36 affected captures and six legacy views passed. Combined evidence has 126 pairs, 84 clean axe scans, 120 overflow checks and seven trace sets. See [Campus Desk review](implementation/campus-desk/README.md) for scope, measurement changes, rollback and outstanding manual acceptance. No migration, deployment, remote push or merge. Keep release pending.
+
+### Attendance 2.0 · 0 · codex/attendance-workbook
+
+Baseline 067391b. Existing code recovery and event links stay intact. The current staff exemption skips teachers and live roster reads expose names to non-managers. New sessions will snapshot membership, isolate tests and restrict roster access. Hosted state not verified, no release authorized. Design per frontend-skill: one dense bilingual register with frozen identity columns, scope/date tools above, contextual edits and export. Restrained row feedback, save pulse and inspector reveal respect reduced motion. Next: structured classes, roster and permissions, web register, wipe and verification.
