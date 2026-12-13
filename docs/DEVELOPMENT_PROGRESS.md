@@ -692,3 +692,7 @@ Final npm run check passed again (123 app, five web and 48 isolated DB tests, ty
 ### Attendance 2.0 · 0 · codex/attendance-workbook
 
 Baseline 067391b. Existing code recovery and event links stay intact. The current staff exemption skips teachers and live roster reads expose names to non-managers. New sessions will snapshot membership, isolate tests and restrict roster access. Hosted state not verified, no release authorized. Design per frontend-skill: one dense bilingual register with frozen identity columns, scope/date tools above, contextual edits and export. Restrained row feedback, save pulse and inspector reveal respect reduced motion. Next: structured classes, roster and permissions, web register, wipe and verification.
+
+### Attendance 2.0 · 1 · codex/attendance-workbook
+
+Profile completion and self-service edits use linked year, stream and number controls. Existing class_name stays compatible. Migration 20261213000100_school_class.sql passed isolated PGlite class tests and bilingual Jest conversion passed. Unknown legacy labels survive until reselected. No hosted application. Next: scoped attendance snapshots.

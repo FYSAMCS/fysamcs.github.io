@@ -1,3 +1,4 @@
+import { classLabel } from '../src/lib/school-class';
 import { View } from 'react-native';
 import {
   StudentChoice,
@@ -286,7 +287,10 @@ function Applications({ bilingual }: { bilingual: boolean }) {
               </View>
               {(classic || details === row.id) && (
                 <Body>
-                  {[row.profiles.student_id, row.profiles.class_name]
+                  {[
+                    row.profiles.student_id,
+                    classLabel(row.profiles.class_name, language),
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </Body>

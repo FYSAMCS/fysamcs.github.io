@@ -1,3 +1,4 @@
+import { classLabel } from '../src/lib/school-class';
 import { useContentWidth } from '../src/components/layouts/layout-context';
 import { returnToSource } from '../src/navigation/history';
 import { PositionLabels } from '../src/components/position-labels';
@@ -179,7 +180,10 @@ function Directory({
                       </View>
                     </View>
                     <Body>
-                      {[member.student_id, member.class_name]
+                      {[
+                        member.student_id,
+                        classLabel(member.class_name, language),
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </Body>

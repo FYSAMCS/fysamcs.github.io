@@ -1,3 +1,5 @@
+import { ClassPicker } from '../src/components/class-picker';
+import { parseClass } from '../src/lib/school-class';
 import { returnToSource } from '../src/navigation/history';
 import { officeLabel } from '../src/features/identity';
 import { ProfilePhoto } from '../src/features/profile-photo';
@@ -42,7 +44,9 @@ function ProfileForm({
       ? (identity.profile.name_en ?? '')
       : identity.profile.display_name,
   );
-  const [className, setClassName] = useState(identity.profile.class_name);
+  const [className, setClassName] = useState(
+    parseClass(identity.profile.class_name)?.code ?? '',
+  );
   const { busy, start, finish } = useBusy();
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
@@ -134,11 +138,10 @@ function ProfileForm({
         maxLength={100}
         autoComplete="name"
       />
-      <Field
-        label={t('Class')}
+      <ClassPicker
         value={className}
-        onChangeText={setClassName}
-        maxLength={40}
+        onChange={setClassName}
+        legacy={identity.profile.class_name}
       />
       {Boolean(message) && (
         <Notice

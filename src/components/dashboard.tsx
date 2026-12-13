@@ -1,3 +1,4 @@
+import { classLabel } from '../lib/school-class';
 import { officeLabel } from '../features/identity';
 import { AttendanceHome } from '../features/attendance/overview';
 import { AccountLinks } from './account-links';
@@ -148,7 +149,7 @@ export function ClubHeader({
   );
 }
 export function IdentityStats({ identity }: { identity: Identity }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { theme } = useTheme();
   const role =
     identity.role === 'super_admin'
@@ -179,7 +180,9 @@ export function IdentityStats({ identity }: { identity: Identity }) {
       </Body>
       <Body>
         {t('Your class')} ·{' '}
-        <Text>{identity.profile.class_name || t('Not set')}</Text>
+        <Text>
+          {classLabel(identity.profile.class_name, language) || t('Not set')}
+        </Text>
       </Body>
       <Body>
         {t('Your role')} · {t(role)}
