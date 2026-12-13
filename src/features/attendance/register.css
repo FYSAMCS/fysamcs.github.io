@@ -215,3 +215,9 @@
     min-height: 44px;
   }
 }
+.register summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+  color: var(--accent);
+}

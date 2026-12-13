@@ -1,3 +1,4 @@
+import { Download } from './download.web';
 import {
   useCallback,
   useMemo,
@@ -606,6 +607,14 @@ function Grid({
       )}
       <div role="status">{busy ? (zh ? '保存中…' : 'Saving…') : notice}</div>
       {error && <p role="alert">{error}</p>}
+      <Download
+        cols={cols}
+        current={current}
+        filter={filter}
+        disabled={busy || !!selected.length}
+        zh={zh}
+        name={scope.id ? scope.name : 'BigClass'}
+      />
     </>
   );
 }

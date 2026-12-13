@@ -708,3 +708,7 @@ Server scopes gate creation for leaders and Admin. Added test mode, separate man
 ### Attendance 2.0 · 4–5 · codex/attendance-workbook
 
 Web register with scoped incremental polls, live selection, version checks, filters, sticky identity columns, 50-row pages and narrow layout. Session links retain date and group. Native app keeps session controls. Browser acceptance pending. Next: export and cleanup.
+
+### Attendance 2.0 · 6 · codex/attendance-workbook
+
+CSV and XLSX exports refetch eligible closed sessions on the server. fflate packages inline-string worksheets. Jest passed 500 × 100 table generation, missing dates, Chinese text, formula protection and leading zeros. Browser and external workbook reader checks pending. Next: test cleanup safeguards.
