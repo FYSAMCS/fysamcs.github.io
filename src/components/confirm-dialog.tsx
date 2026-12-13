@@ -52,6 +52,17 @@ export function ConfirmDialog({
     initialFocus.current = requestAnimationFrame(() => {
       initialFocus.current = null;
       const container = root.current as unknown as HTMLElement | null;
+      // The web modal can focus its first button before the fade completes.
+      // Leave keyboard and pointer navigation alone once a control has focus.
+      const focused = document.activeElement;
+      if (
+        focused &&
+        container?.contains(focused) &&
+        focused.matches(
+          'button, [role="button"], input, textarea, select, a[href]',
+        )
+      )
+        return;
       const cancel = container?.querySelector<HTMLElement>(
         '[data-testid="dialog-cancel"] button, [data-testid="dialog-cancel"] [role="button"]',
       );
