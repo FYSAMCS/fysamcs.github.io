@@ -1,3 +1,4 @@
+import { StaffAttendance } from './staff';
 import {
   StudentChoice,
   StudentSelectionBar,
@@ -105,7 +106,7 @@ export function AttendanceSession({ id }: { id: string }) {
     Math.max(0, Math.ceil(matches.length / 20) - 1),
   );
   const remaining = Math.max(0, Math.ceil((s.deadline - now) / 1000));
-  const canCheck = live && s.personal === 'Waiting';
+  const canCheck = live && !s.manual && s.personal === 'Waiting';
   async function submit() {
     await act.run(async () => {
       const receipt = await attendance('attendance_check', {
@@ -123,6 +124,9 @@ export function AttendanceSession({ id }: { id: string }) {
       <Card>
         <Badge label={s.group_name ?? t('Big class')} />
         <Heading>{s.title}</Heading>
+        {s.session_type === 'test' && (
+          <Badge label={language === 'zh' ? '测试场次' : 'Test session'} />
+        )}
         <Body>
           {t(live ? 'Check-in ends' : 'Check-in ended')} · {dueLabel(s.ends)}
         </Body>
@@ -136,7 +140,9 @@ export function AttendanceSession({ id }: { id: string }) {
           <Badge
             label={t(
               markLabel(
-                !live && s.personal === 'Waiting' ? 'Absent' : s.personal,
+                !live && !s.manual && s.personal === 'Waiting'
+                  ? 'Absent'
+                  : s.personal,
               ),
             )}
           />
@@ -194,12 +200,28 @@ export function AttendanceSession({ id }: { id: string }) {
         </Card>
       )}
       <Messages action={act} />
+      {s.manager && roster && (
+        <StaffAttendance
+          key={id}
+          id={id}
+          rows={roster.filter((r) => r.manual)}
+          submitted={!!s.staff_submitted_at}
+          refresh={refresh}
+        />
+      )}
       {roster && (
         <Card>
           <Heading>{t('Attendance roster')}</Heading>
           <Body>
             {t('Attended')} · {counts} / {roster.length}　
-            {t(live ? 'Not checked in' : 'Absent')} · {roster.length - counts}
+            {t(live ? 'Not checked in' : 'Absent')} ·{' '}
+            {
+              roster.filter((r) =>
+                live
+                  ? r.status === 'Waiting' || r.status === 'Absent'
+                  : r.status === 'Absent',
+              ).length
+            }
           </Body>
           <Choices
             items={[
@@ -225,7 +247,7 @@ export function AttendanceSession({ id }: { id: string }) {
               selection={selection}
               visible={matches
                 .slice(currentPage * 20, currentPage * 20 + 20)
-                .filter((row) => row.student)}
+                .filter((row) => row.student && !row.manual)}
               busy={act.busy}
             />
           )}
@@ -249,10 +271,16 @@ export function AttendanceSession({ id }: { id: string }) {
               return (
                 <Card key={r.student ?? index}>
                   <Heading>{name}</Heading>
+                  {r.manual && (
+                    <Body>
+                      {language === 'zh' ? '干部点名' : 'Staff attendance'}
+                    </Body>
+                  )}
                   <Badge label={t(markLabel(r.status))} />
                   {s.manager &&
                     !s.live &&
                     r.student &&
+                    !r.manual &&
                     (selection.enabled ? (
                       <StudentChoice
                         name={name}

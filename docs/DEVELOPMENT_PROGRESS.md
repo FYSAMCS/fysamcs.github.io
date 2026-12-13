@@ -700,3 +700,7 @@ Profile completion and self-service edits use linked year, stream and number con
 ### Attendance 2.0 · 2 · codex/attendance-workbook
 
 Migration 20261213000200_attendance_register.sql adds frozen rows, role-scoped reads, atomic edits, submission/export gates and test isolation. PGlite passed register, receipt, code rotation and prior migration checks. Existing tests reflect the approved teacher roster and private student read rules. Hosted migration pending. Next: staff form and web register.
+
+### Attendance 2.0 · 3 · codex/attendance-workbook
+
+Server scopes gate creation for leaders and Admin. Added test mode, separate manual staff submission and receipt handling. PGlite attendance and batch suites passed (4 cases). Browser verification pending. Next: desktop register.

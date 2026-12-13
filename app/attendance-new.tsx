@@ -32,7 +32,7 @@ function Create({
   setup?: EventAttendanceSetup;
   onConflict?: () => Promise<void>;
 }) {
-  const { t } = useLanguage(),
+  const { t, language } = useLanguage(),
     act = useFormAction();
   const scopes = useAttendanceRead(
     useCallback(
@@ -40,11 +40,14 @@ function Create({
       [setup],
     ),
   );
+  const [mode, setMode] = useState('official');
   const [id] = useState(() => uuid.v4()),
     [title, setTitle] = useState(''),
     [minutes, setMinutes] = useState('10'),
     [scope, setScope] = useState('');
-  const exit = useFormExit(!!title || !!scope || minutes !== '10');
+  const exit = useFormExit(
+    mode === 'test' || !!title || !!scope || minutes !== '10',
+  );
   const chosen = scopes.data?.find((g) => (g.id ?? 'big') === scope);
   return (
     <>
@@ -74,6 +77,28 @@ function Create({
         />
         {!setup && (
           <>
+            <Choices
+              label={language === 'zh' ? '场次类型' : 'Session type'}
+              items={[
+                [
+                  'official',
+                  language === 'zh' ? '正式场次' : 'Official session',
+                ],
+                ['test', language === 'zh' ? '测试场次' : 'Test session'],
+              ]}
+              value={mode}
+              onChange={setMode}
+              disabled={act.busy}
+            />
+            {mode === 'test' && (
+              <Notice
+                text={
+                  language === 'zh'
+                    ? '测试记录不计入积分和正式出席率。'
+                    : 'Excluded from points and official attendance.'
+                }
+              />
+            )}
             <Body>{t('Choose a class')}</Body>
             {scopes.data?.length === 0 && (
               <Notice text={t('No authorized check-in audiences.')} />
@@ -128,13 +153,18 @@ function Create({
                       return;
                     }
                     if (!chosen) return;
-                    await attendance('attendance_open', {
-                      p_id: id,
-                      p_group: chosen.id,
-                      p_title: title.trim(),
-                      p_minutes: Number(minutes),
-                      p_expected: chosen.students,
-                    });
+                    await attendance(
+                      mode === 'test'
+                        ? 'attendance_open_test'
+                        : 'attendance_open',
+                      {
+                        p_id: id,
+                        p_group: chosen.id,
+                        p_title: title.trim(),
+                        p_minutes: Number(minutes),
+                        p_expected: chosen.students,
+                      },
+                    );
                     exit.finish();
                     router.replace({
                       pathname: '/attendance-session',
@@ -209,10 +239,8 @@ export default function CreatePage() {
             <EventAttendance key={u.profile.id + eventId} id={eventId} />
           ) : id ? (
             <Notice error text={t('Event check-in unavailable.')} />
-          ) : u.role === 'super_admin' ? (
-            <Create key={u.profile.id} />
           ) : (
-            <Notice error text={t('Teach access required')} />
+            <Create key={u.profile.id} />
           )
         }
       </Access>

@@ -6,6 +6,11 @@ import { errorMessage } from '../../lib/validation';
 
 export type Mark = 'Present' | 'Late' | 'Absent' | 'Waiting';
 export type Roll = {
+  manual?: boolean;
+  role?: string;
+  positions?: string | null;
+  school?: string | null;
+  sid?: string | null;
   en: string;
   zh: string;
   status: Mark;
@@ -21,6 +26,10 @@ type SessionRow = {
   personal: Mark | null;
 };
 export type SessionDetail = SessionRow & {
+  session_type?: 'official' | 'test' | null;
+  group_id?: string | null;
+  manual?: boolean;
+  staff_submitted_at?: string | null;
   generation?: number;
   code?: string | null;
   corrections?: {
@@ -55,6 +64,8 @@ type Responses = {
   attendance_rotate: string;
   attendance_check: { error?: string; status?: Mark; checked_at?: string };
   attendance_open: string | null;
+  attendance_open_test: string | null;
+  attendance_edit: null;
   attendance_control: string | null;
   attendance_correct: null;
   attendance_correct_students: null;

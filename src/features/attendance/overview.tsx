@@ -51,10 +51,7 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
   const Rows = classic ? PlainRows : RowList;
   const SessionRow = classic ? Card : ListItem;
   const scopes = useAttendanceRead(
-    useCallback(
-      () => (teach ? attendance('attendance_scopes') : Promise.resolve([])),
-      [teach],
-    ),
+    useCallback(() => attendance('attendance_scopes'), []),
   );
   const result = useAttendanceRead(
     useCallback(
@@ -70,7 +67,7 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
   return (
     <>
       <Card>
-        {teach && (classic || Boolean(scopes.data?.length)) && (
+        {Boolean(scopes.data?.length) && (
           <CreationActions>
             <Button
               title={t('New attendance session')}
@@ -89,7 +86,7 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
           onChange={(view) => update({ view, page: '0' })}
         />
       </Card>
-      {teach && !classic && scopes.error && (
+      {!classic && scopes.error && (
         <FetchState error={scopes.error} retry={scopes.refresh} />
       )}
       {history && !teach && stats.error && (
