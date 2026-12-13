@@ -67,13 +67,13 @@ test('student batch operations reuse permissions and roll back invalid selection
   );
 
   const session = randomUUID();
-  await as(admin, "select attendance_open($1,$2,'Batch attendance',10,2)", [
+  await as(admin, "select attendance_open($1,$2,'Batch attendance',10,3)", [
     session,
     group,
   ]);
   await as(admin, "select attendance_control($1,'close')", [session]);
   const { rows } = await db.query(
-    'select student,revision from attendance_private.records where session_id=$1 order by student',
+    'select student,revision from attendance_private.records where session_id=$1 and not manual order by student',
     [session],
   );
   await assert.rejects(

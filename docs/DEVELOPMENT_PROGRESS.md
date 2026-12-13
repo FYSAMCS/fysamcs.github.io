@@ -696,3 +696,7 @@ Baseline 067391b. Existing code recovery and event links stay intact. The curren
 ### Attendance 2.0 · 1 · codex/attendance-workbook
 
 Profile completion and self-service edits use linked year, stream and number controls. Existing class_name stays compatible. Migration 20261213000100_school_class.sql passed isolated PGlite class tests and bilingual Jest conversion passed. Unknown legacy labels survive until reselected. No hosted application. Next: scoped attendance snapshots.
+
+### Attendance 2.0 · 2 · codex/attendance-workbook
+
+Migration 20261213000200_attendance_register.sql adds frozen rows, role-scoped reads, atomic edits, submission/export gates and test isolation. PGlite passed register, receipt, code rotation and prior migration checks. Existing tests reflect the approved teacher roster and private student read rules. Hosted migration pending. Next: staff form and web register.

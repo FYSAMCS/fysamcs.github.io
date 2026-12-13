@@ -18,7 +18,7 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
   const root = admin,
     other = secondAdmin;
   await assert.rejects(
-    val(root, "attendance_open($1,null,'X',10,4)", [randomUUID()]),
+    val(alice, "attendance_open($1,null,'X',10,4)", [randomUUID()]),
     /Teach/,
   );
   await db.query(
@@ -31,25 +31,23 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
     [gid, root],
   );
   await db.query(
-    'insert into group_students(user_id,group_id,leader) values($1,$2,true)',
+    'insert into group_students(user_id,group_id,leader) values($1,$2,false)',
     [alice, gid],
   );
   const id = randomUUID();
   const open = "attendance_open($1,$2,'Meeting',10,$3)";
-  await assert.rejects(val(other, open, [id, gid, 1]), /Teach/);
-  await assert.rejects(val(root, open, [id, gid, 2]), /Audience/);
-  let code = await val(root, open, [id, gid, 1]);
+  await assert.rejects(val(other, open, [id, gid, 2]), /Teach/);
+  await assert.rejects(val(root, open, [id, gid, 3]), /Audience/);
+  let code = await val(root, open, [id, gid, 2]);
   assert.match(code, /^\d{6}$/);
-  assert.equal(await val(root, open, [id, gid, 1]), null);
+  assert.equal(await val(root, open, [id, gid, 2]), null);
   const detail = (u) => val(u, 'attendance_detail($1)', [id]);
   const check = (u, c) => val(u, 'attendance_check($1,$2)', [id, c]);
   const control = (action) =>
     val(root, 'attendance_control($1,$2)', [id, action]);
   const live = await detail(alice);
   assert.equal(live.personal, 'Waiting');
-  assert.deepEqual(live.roster, [
-    { en: 'Alice', zh: 'Alice', status: 'Waiting' },
-  ]);
+  assert.equal(live.roster, null);
   await assert.rejects(detail(other), /unavailable/);
   await assert.rejects(detail(bob), /unavailable/);
   await assert.rejects(
@@ -107,7 +105,7 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
   );
   const event = (u) => val(u, 'attendance_event($1)', [eventId]);
   const startEvent = (u, sid, revision) =>
-    val(u, 'attendance_open_event($1,$2,$3,10,1)', [eventId, sid, revision]);
+    val(u, 'attendance_open_event($1,$2,$3,10,2)', [eventId, sid, revision]);
   assert.deepEqual(await event(alice), {});
   await assert.rejects(event(bob), /unavailable/);
   await assert.rejects(startEvent(other, linkedId, 1), /unavailable/);
@@ -116,7 +114,7 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
     title: 'Workshop',
     class_name: 'Group A',
     revision: 1,
-    students: 1,
+    students: 2,
   });
   await assert.rejects(startEvent(root, linkedId, 0), /Event changed/);
   await db.query('update public.class_events set cancelled=true where id=$1', [
@@ -139,11 +137,8 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
   assert.deepEqual(await event(alice), { session_id: linkedId });
   await assert.rejects(event(bob), /unavailable/);
   const big = randomUUID();
-  await val(root, open, [big, null, 2]);
-  assert.equal(
-    (await val(bob, 'attendance_detail($1)', [big])).roster.length,
-    2,
-  );
+  await val(root, open, [big, null, 4]);
+  assert.equal((await val(bob, 'attendance_detail($1)', [big])).roster, null);
   await db.query(
     'update attendance_private.sessions set expires=clock_timestamp() where id=$1',
     [big],
@@ -171,7 +166,7 @@ test('attendance scope, cutoff, receipts, throttling, audit and immutable roster
         [root],
       )
     ).rows[0].n,
-    0,
+    3,
   );
 });
 
