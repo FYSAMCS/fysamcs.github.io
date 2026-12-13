@@ -62,3 +62,5 @@ The reference-based interface from `codex/ui-redesign` is now integrated into `c
 The `codex/github-pages` branch publishes [the MicroHub website](https://fysamcs.github.io/) with a GitHub Pages build for the same Expo app and Supabase project. See the [Pages setup and cross-device verification guide](docs/GITHUB_PAGES.md).
 
 :)
+
+[Attendance register and release checklist](docs/ATTENDANCE_REGISTER.md)

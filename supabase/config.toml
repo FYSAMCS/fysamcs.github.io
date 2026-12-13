@@ -41,3 +41,7 @@ verify_jwt = false
 [functions.clear-attendance]
 # The function verifies the access token and independently reauthenticates the caller.
 verify_jwt = false
+
+[functions.sync-attendance]
+# Caller access token is verified with Supabase Auth in the handler.
+verify_jwt = false
