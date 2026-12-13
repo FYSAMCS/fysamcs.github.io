@@ -712,3 +712,7 @@ Web register with scoped incremental polls, live selection, version checks, filt
 ### Attendance 2.0 · 6 · codex/attendance-workbook
 
 CSV and XLSX exports refetch eligible closed sessions on the server. fflate packages inline-string worksheets. Jest passed 500 × 100 table generation, missing dates, Chinese text, formula protection and leading zeros. Browser and external workbook reader checks pending. Next: test cleanup safeguards.
+
+### Attendance 2.0 · 7 · codex/attendance-workbook
+
+Migration 20261213000300_attendance_cleanup.sql and clear-attendance Edge Function implement account-bound previews, password verification, rate limits and transactional cleanup. PGlite passed the cleanup test including stale and replayed previews. Deno checked the handler. No hosted operations or live password tests. Next: visual validation, regression checks and deployment notes.

@@ -67,6 +67,11 @@ type Responses = {
   attendance_open: string | null;
   attendance_open_test: string | null;
   attendance_edit: null;
+  attendance_clear_preview: {
+    token: string;
+    sessions: number;
+    records: number;
+  };
   attendance_register: Column[];
   attendance_control: string | null;
   attendance_correct: null;

@@ -106,7 +106,7 @@ export const routes = {
       view: oneOf('now', 'past', 'sheet'),
       page,
       scope: uuid,
-      day: (v) => /^\d{4}-\d{2}-\d{2}$/.test(v),
+      day: isCalendarDay,
       mode: oneOf('official', 'test'),
     },
   ),

@@ -1,3 +1,4 @@
+import { ClearTests } from './clear.web';
 import { Download } from './download.web';
 import {
   useCallback,
@@ -607,6 +608,17 @@ function Grid({
       )}
       <div role="status">{busy ? (zh ? '保存中…' : 'Saving…') : notice}</div>
       {error && <p role="alert">{error}</p>}
+      {filter.p_type === 'test' &&
+        !selected.length &&
+        (clearance === 'admin' || clearance === 'super_admin') && (
+          <ClearTests
+            key={current.id}
+            current={current}
+            zh={zh}
+            all={clearance === 'super_admin'}
+            refresh={result.refresh}
+          />
+        )}
       <Download
         cols={cols}
         current={current}
