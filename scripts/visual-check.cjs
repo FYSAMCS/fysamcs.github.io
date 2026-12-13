@@ -1742,7 +1742,15 @@ async function main() {
                 basePath + '/attendance-session' && url.searchParams.has('id'),
           );
           const createdUrl = page.url();
-          const codeHeading = page.getByRole('heading', { name: /^\d{6}$/ });
+          const codeHeading = page
+            .getByTestId('motion-card')
+            .filter({
+              has: page.getByRole('heading', {
+                name: 'Attendance code',
+                exact: true,
+              }),
+            })
+            .getByRole('heading', { name: /^\d{6}$/ });
           const original = await codeHeading.textContent();
           assert.match(original, /^\d{6}$/);
           await page.reload();
@@ -1751,15 +1759,7 @@ async function main() {
             .waitFor();
           await click('Generate replacement code');
           await click('Confirm');
-          await page.waitForFunction((previous) => {
-            return [
-              ...document.querySelectorAll('[role="heading"], h1, h2, h3'),
-            ].some(
-              (element) =>
-                /^\d{6}$/.test(element.textContent) &&
-                element.textContent !== previous,
-            );
-          }, original);
+          await codeHeading.filter({ hasNotText: original }).waitFor();
           const changed = await codeHeading.textContent();
           await page.reload();
           await page

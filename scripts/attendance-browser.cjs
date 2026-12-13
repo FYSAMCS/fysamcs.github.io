@@ -23,6 +23,10 @@ module.exports = async function attendanceBrowser({
   await click(staff, 'Start check-in');
   await see(staff, 'Attendance code');
   const code = await staff
+    .getByTestId('motion-card')
+    .filter({
+      has: staff.getByRole('heading', { name: 'Attendance code', exact: true }),
+    })
     .getByRole('heading', { name: /^\d{6}$/ })
     .textContent();
   await login(phone, student, origin + '/attendance/');
@@ -92,9 +96,14 @@ module.exports = async function attendanceBrowser({
   await see(staff, 'Arrived after check-in.');
   await click(phone, 'Refresh');
   await see(phone, 'Late arrival');
-  assert.equal(
-    (await leader.rpc('attendance_detail', { p_id: groupId })).data.roster,
-    null,
+  const groupPanel = await leader.rpc('attendance_detail', { p_id: groupId });
+  assert.ifError(groupPanel.error);
+  assert.equal(groupPanel.data.manager, true);
+  assert.ok(groupPanel.data.roster.some((row) => row.role === 'teach'));
+  assert.ok(
+    groupPanel.data.roster.some(
+      (row) => row.role === 'leader' && row.status === 'Late',
+    ),
   );
   console.log(
     'Attendance passed: teach desktop, student leader phone, simultaneous receipt, scoped live roster, closure privacy and late correction.',

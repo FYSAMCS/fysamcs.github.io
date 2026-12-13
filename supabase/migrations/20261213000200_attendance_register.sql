@@ -332,4 +332,3 @@ begin
   end if;
   return jsonb_build_object('items',items,'manage',manage,'attendance',attended,'points',attended*10);
 end $$;
-
