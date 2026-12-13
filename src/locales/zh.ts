@@ -379,6 +379,7 @@ export const zh: Readonly<Record<string, string>> = {
   'Reason for correction': '更正原因',
   'Attendance updated.': '出席记录已更新。',
   'Check-in recorded.': '签到成功。',
+  'Attendance has already been marked.': '本场出席已由管理人员标记。',
   'Attendance session': '签到场次',
   'Session title': '场次名称',
   'Check-in duration (minutes)': '开放时长（分钟）',

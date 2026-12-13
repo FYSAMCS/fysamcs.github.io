@@ -17,9 +17,9 @@
 
 | Migration                              | Effect                                                                                                                      |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 20261213000100_school_class.sql        | Normalize recognizable classes and validate new self-service changes.                                                       |
-| 20261213000200_attendance_register.sql | Keep legacy sessions outside the new grid. Add server authorization, roster snapshots, staff submission and test isolation. |
-| 20261213000300_attendance_cleanup.sql  | Add expiring previews, service-only verification and cleanup logs.                                                          |
+| 20261213084734_school_class.sql        | Normalize recognizable classes and validate new self-service changes.                                                       |
+| 20261213084736_attendance_register.sql | Keep legacy sessions outside the new grid. Add server authorization, roster snapshots, staff submission and test isolation. |
+| 20261213084739_attendance_cleanup.sql  | Add expiring previews, service-only verification and cleanup logs.                                                          |
 
 - Deploy the clear-attendance Edge Function with Supabase's server-side URL, anonymous key and service role key. Keep all privileged keys outside client builds. Confirm the function checks the user token even with gateway JWT verification disabled.
 - Exercise a disposable test session in staging. Verify a wrong password cannot delete data, the challenge cannot be reused and official totals remain unchanged. Check ordinary member, group leader, shared Admin, Teach and executive accounts. Release the website only after approval.

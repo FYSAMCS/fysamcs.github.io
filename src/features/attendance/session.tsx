@@ -116,7 +116,10 @@ export function AttendanceSession({ id }: { id: string }) {
         p_id: id,
         p_code: input,
       });
-      if (receipt.error) throw Error(receipt.error);
+      if (receipt.error) {
+        await result.refresh();
+        throw Error(receipt.error);
+      }
       setInput('');
       await result.refresh();
       return 'Check-in recorded.';

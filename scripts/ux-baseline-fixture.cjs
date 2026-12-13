@@ -53,9 +53,9 @@ async function createFixture() {
       ),
     );
     for (const file of [
-      '20261213000100_school_class.sql',
-      '20261213000200_attendance_register.sql',
-      '20261213000300_attendance_cleanup.sql',
+      '20261213084734_school_class.sql',
+      '20261213084736_attendance_register.sql',
+      '20261213084739_attendance_cleanup.sql',
     ]) {
       await db.exec(
         await readFile(

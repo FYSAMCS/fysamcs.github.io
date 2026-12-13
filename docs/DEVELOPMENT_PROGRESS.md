@@ -728,3 +728,9 @@ Updated role and browser fixtures, added a loopback Chromium rehearsal using rea
 ### Attendance 2.0 · 10 · codex/attendance-workbook
 
 The desktop regression initially matched a six-digit fallback staff name as a code. Scoped recovery and rotation assertions to the code panel. Rebuilt local Pages output and verified 19 Chromium desktop dark checks, including linked class selection and the Admin management code after rotation and reload. Updated the legacy loopback leader expectations, linted but did not run that retired-homework-dependent harness. All three migrations were tested in disposable databases only. No merge, push, deployment or production data changes. Next gate: approved staging migration history review, real Auth password verification, school Sheets setup if desired and release authorization.
+
+### Attendance 2.0 release
+
+Fixed roster creation for eligible accounts whose school profiles have no student ID or English name. A check-in submitted after an organizer has recorded a status now refreshes the panel and reports the existing mark instead of returning a misleading success. Four focused database tests passed, including these regressions and the test cleanup guard.
+
+Verified the production migration ledger through `20261212103751`, applied the three pending migrations, and matched the local filenames to the versions assigned by Supabase. Production reports `20261213084734_school_class`, `20261213084736_attendance_register`, and `20261213084739_attendance_cleanup`. Verified the three legacy sessions and six attendance records remain, the spreadsheet API rejects anonymous execution, and final cleanup is service-only. Deployed clear-attendance v1 and verified that unauthenticated calls are rejected. Google Sheets stays off pending school configuration.

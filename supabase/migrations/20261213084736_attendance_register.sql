@@ -43,6 +43,9 @@ begin
    where mp.member_id=p.id and c.active)
  into new.class_snapshot,new.student_id_snapshot,new.manual,new.role_snapshot,new.position_snapshot
  from public.profiles p join public.platform_roles pr on pr.user_id=p.id where p.id=new.student;
+ -- A school account may lack a student number and one or both profile names.
+ new.name_en:=coalesce(new.name_en,new.name_zh,'Member '||left(new.student::text,8));
+ new.name_zh:=coalesce(new.name_zh,new.name_en);
  new.role_snapshot:=coalesce(new.role_snapshot,case when new.manual then 'teach'
    when exists(select from public.group_students where user_id=new.student and group_id=g and leader) then 'leader'
    when new.position_snapshot is not null then 'positioned' else 'member' end);
@@ -209,7 +212,8 @@ begin
  if not found or not attendance_private.in_scope(s.group_id) or (s.session_type is null and attendance_private.staff(auth.uid())) then raise exception 'Session unavailable'; end if;
  select * into r from attendance_private.records where session_id=p_id and student=auth.uid() and not exempted and not manual for update;
  if not found then raise exception 'Session unavailable'; end if;
- if r.checked_at is not null or r.status is not null then return jsonb_build_object('status',r.status,'checked_at',r.checked_at); end if;
+ if r.checked_at is not null then return jsonb_build_object('status',r.status,'checked_at',r.checked_at); end if;
+ if r.status is not null then return jsonb_build_object('error','Attendance has already been marked.'); end if;
  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text,1702));
  stamp:=clock_timestamp();
  if least(s.expires,s.closed)<=stamp then return jsonb_build_object('error','Check-in has ended.'); end if;

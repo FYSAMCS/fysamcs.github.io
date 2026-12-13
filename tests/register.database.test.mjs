@@ -61,6 +61,9 @@ test('leader scope, staff submission, test isolation, snapshots and export gatin
       submit,
     ]);
   await edit([{ ...leader, status: 'Present' }]);
+  assert.deepEqual(await call(alice, 'attendance_check($1,$2)', [id, code]), {
+    error: 'Attendance has already been marked.',
+  });
   await assert.rejects(edit([{ ...leader, status: 'Absent' }]), /changed/);
   await call(alice, "attendance_control($1,'close')", [id]);
   await assert.rejects(reg(admin, true));
@@ -77,7 +80,7 @@ test('leader scope, staff submission, test isolation, snapshots and export gatin
 
 test('executives cannot join groups, staff snapshots are ordered, legacy sessions remain separate', async (t) => {
   const { db, as } = await homeworkBackend({
-    beforeMigration: '20261213000200',
+    beforeMigration: '20261213084736',
   });
   t.after(() => db.close());
   const call = async (user, fn, args = []) =>
@@ -98,7 +101,7 @@ test('executives cannot join groups, staff snapshots are ordered, legacy session
   await db.exec(
     await readFile(
       new URL(
-        '../supabase/migrations/20261213000200_attendance_register.sql',
+        '../supabase/migrations/20261213084736_attendance_register.sql',
         import.meta.url,
       ),
       'utf8',
@@ -157,4 +160,33 @@ test('executives cannot join groups, staff snapshots are ordered, legacy session
   await submit(rows);
   assert.equal((await sheet())[0].submitted, true);
   await assert.rejects(submit(rows));
+});
+
+test('a staff profile without a name or student ID can be included in roll call', async (t) => {
+  const { db, as } = await homeworkBackend();
+  t.after(() => db.close());
+  await db.query(
+    "update public.profiles set name_en=null,name_zh='中文姓名',display_name='',student_id=null where id=$1",
+    [admin],
+  );
+  await db.query(
+    "update public.platform_roles set role='super_admin' where user_id=$1",
+    [admin],
+  );
+  const id = randomUUID();
+  await as(admin, "select attendance_open($1,null,'Staff roll call',10,3)", [
+    id,
+  ]);
+  const { rows } = await db.query(
+    'select name_en,name_zh,student_id_snapshot,manual from attendance_private.records where session_id=$1 and student=$2',
+    [id, admin],
+  );
+  assert.deepEqual(rows, [
+    {
+      name_en: '中文姓名',
+      name_zh: '中文姓名',
+      student_id_snapshot: null,
+      manual: true,
+    },
+  ]);
 });
