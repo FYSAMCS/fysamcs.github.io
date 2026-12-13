@@ -52,6 +52,18 @@ async function createFixture() {
         'utf8',
       ),
     );
+    for (const file of [
+      '20261213000100_school_class.sql',
+      '20261213000200_attendance_register.sql',
+      '20261213000300_attendance_cleanup.sql',
+    ]) {
+      await db.exec(
+        await readFile(
+          require.resolve('../supabase/migrations/' + file),
+          'utf8',
+        ),
+      );
+    }
     await db.query(
       "update platform_roles set role='super_admin' where user_id=$1",
       [admin],
@@ -121,23 +133,26 @@ async function createFixture() {
     await db.query("update profiles set status='active' where id=$1", [admin]);
     assert.deepEqual(roles, {
       member: [],
-      groupLeader: [],
-      admin: [],
-      teach: [['Big class', 2]],
+      groupLeader: [['Falcons', 2]],
+      admin: [
+        ['Big class', 4],
+        ['Falcons', 2],
+      ],
+      teach: [['Big class', 4]],
       president: [
-        ['Big class', 2],
-        ['Falcons', 1],
+        ['Big class', 4],
+        ['Falcons', 2],
       ],
       vice_president: [
-        ['Big class', 2],
-        ['Falcons', 1],
+        ['Big class', 4],
+        ['Falcons', 2],
       ],
       noMembership: [],
       suspended: [],
     });
     const checkInCode = await value(
       teacher,
-      "attendance_open($1,$2,'Workshop',10,1)",
+      "attendance_open($1,$2,'Workshop',10,2)",
       [attendanceSession, group],
     );
     await value(

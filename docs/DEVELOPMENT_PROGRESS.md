@@ -720,3 +720,7 @@ Migration 20261213000300_attendance_cleanup.sql and clear-attendance Edge Functi
 ### Attendance 2.0 · optional Sheets · codex/attendance-workbook
 
 Added opt-in sync-attendance with an allowlisted school workbook per scope, server-side official roster retrieval, per-session tab and literal values. Disabled by default. Deno type checks and dedicated sheet payload test passed. No external school accounts, workbook transfers, hosted deployments or secrets used. Staging requires school approval and external configuration. Next: browser and release readiness.
+
+### Attendance 2.0 · 8–9 · codex/attendance-workbook
+
+Updated role and browser fixtures, added a loopback Chromium rehearsal using real PGlite RPCs and synthetic auth. Excluded pending staff marks from attendance rate. Flattened navigation, moved creation alongside tabs, added visible multi-select and collapsed narrow filters after screenshot review. Fixed clipping of the third tab at 390 px. The final Pages build and register browser passed at 1366, 1536, 1920 and 390 px, including Chinese dark reduced motion, reload code recovery, staff submission, Shift selection, keyboard edits and XLSX download. An independent openpyxl check confirmed D2 freeze, A1:D4 filter, 000001 and the saved Late mark. Initial build hit ENOSPC, recovered with temporary cache space. Full npm run check passed (126 app, 5 web, 52 database), plus final TypeScript, formatting, targeted lint and Deno checks. Existing desktop baseline rehearsal running. No native device, hosted Supabase, Google or production tests.

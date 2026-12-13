@@ -48,6 +48,7 @@ export function Register({ scopes, initial, day, test, clearance }: Props) {
     c = theme.color,
     reduced = useReducedMotion();
   const [busy, setBusy] = useState(false);
+  const [filters, setFilters] = useState(false);
   const scope = scopes.find((s) => (s.id ?? '') === group);
   const filter = useMemo(
     () => ({
@@ -61,7 +62,9 @@ export function Register({ scopes, initial, day, test, clearance }: Props) {
   return (
     <section
       aria-label={zh ? '电子表格' : 'Spreadsheet'}
-      className={'register' + (reduced ? ' reduced' : '')}
+      className={
+        'register' + (reduced ? ' reduced' : '') + (filters ? ' expanded' : '')
+      }
       style={
         {
           fontFamily: theme.font,
@@ -81,7 +84,20 @@ export function Register({ scopes, initial, day, test, clearance }: Props) {
         } as CSSProperties
       }
     >
-      <fieldset disabled={busy}>
+      <button
+        className="mobile filters-toggle"
+        aria-expanded={filters}
+        onClick={() => setFilters(!filters)}
+      >
+        {zh ? '筛选' : 'Filters'} ·{' '}
+        {scope?.id ? scope.name : zh ? '大班' : 'Big class'} ·{' '}
+        {mode === 'test'
+          ? zh
+            ? '测试'
+            : 'Test'
+          : from.slice(5) + ' – ' + until.slice(5)}
+      </button>
+      <fieldset disabled={busy} className="scope-filters">
         <label>
           {zh ? '范围' : 'Scope'}
           <select value={group} onChange={(e) => setGroup(e.target.value)}>
@@ -190,6 +206,7 @@ function Grid({
   );
   const current = cols?.find((c) => c.id === active) ?? cols?.[0];
   const [single, setSingle] = useState(false);
+  const [multi, setMulti] = useState(false);
   const start =
     Math.min(page, Math.max(0, Math.ceil(rows.length / 50) - 1)) * 50;
   function reset() {
@@ -285,6 +302,7 @@ function Grid({
   return (
     <>
       <fieldset
+        className="row-filters"
         disabled={busy}
         onChange={() => {
           reset();
@@ -325,6 +343,7 @@ function Grid({
           ))}
         </select>
         <select
+          className="active-session"
           aria-label={zh ? '当前场次' : 'Active session'}
           value={current.id}
           onChange={(e) => setActive(e.target.value)}
@@ -362,6 +381,16 @@ function Grid({
             {rows.filter((r) => r.cells.get(current.id)?.status === m).length}
           </span>
         ))}
+        <button
+          aria-pressed={multi}
+          disabled={busy}
+          onClick={() => {
+            reset();
+            setMulti(!multi);
+          }}
+        >
+          {zh ? '多选' : 'Multi-select'}
+        </button>
         <button onClick={details} disabled={busy}>
           {current.submitted
             ? zh
@@ -467,6 +496,7 @@ function Grid({
                       <button
                         key={cell.revision}
                         className="mark"
+                        data-updated={cell.revision > 0}
                         aria-pressed={
                           c.id === current.id && selectedIds.has(cell.student)
                         }
@@ -484,7 +514,12 @@ function Grid({
                           label
                         }
                         onClick={(e) =>
-                          pick(c, cell, e.shiftKey, e.ctrlKey || e.metaKey)
+                          pick(
+                            c,
+                            cell,
+                            e.shiftKey,
+                            multi || e.ctrlKey || e.metaKey,
+                          )
                         }
                       >
                         <span aria-hidden>
@@ -511,20 +546,32 @@ function Grid({
         )}
       </div>
       <div className="summary">
-        <button
-          disabled={!start || busy}
-          onClick={() => setPage(start / 50 - 1)}
-        >
-          ← {zh ? '上一页' : 'Previous'}
-        </button>
-        {rows.length ? start + 1 : 0}–{Math.min(rows.length, start + 50)} /{' '}
-        {rows.length}
-        <button
-          disabled={start + 50 >= rows.length || busy}
-          onClick={() => setPage(start / 50 + 1)}
-        >
-          {zh ? '下一页' : 'Next'} →
-        </button>
+        <Download
+          cols={cols}
+          current={current}
+          filter={filter}
+          disabled={busy || !!selected.length}
+          zh={zh}
+          name={scope.id ? scope.name : 'BigClass'}
+        />
+        {rows.length > 50 && (
+          <>
+            <button
+              disabled={!start || busy}
+              onClick={() => setPage(start / 50 - 1)}
+            >
+              {zh ? '上一页' : 'Previous'}
+            </button>
+            {rows.length ? start + 1 : 0}–{Math.min(rows.length, start + 50)} /{' '}
+            {rows.length}
+            <button
+              disabled={start + 50 >= rows.length || busy}
+              onClick={() => setPage(start / 50 + 1)}
+            >
+              {zh ? '下一页' : 'Next'}
+            </button>
+          </>
+        )}
         <button
           disabled={busy || !rows.length}
           onClick={() => {
@@ -619,14 +666,6 @@ function Grid({
             refresh={result.refresh}
           />
         )}
-      <Download
-        cols={cols}
-        current={current}
-        filter={filter}
-        disabled={busy || !!selected.length}
-        zh={zh}
-        name={scope.id ? scope.name : 'BigClass'}
-      />
     </>
   );
 }

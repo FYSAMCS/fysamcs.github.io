@@ -74,3 +74,87 @@ test('leader scope, staff submission, test isolation, snapshots and export gatin
   assert.equal((await call(alice, 'attendance_summary()')).total, 0);
   assert.equal((await call(alice, "v2_board('rewards',0)")).points, 0);
 });
+
+test('executives cannot join groups, staff snapshots are ordered, legacy sessions remain separate', async (t) => {
+  const { db, as } = await homeworkBackend({
+    beforeMigration: '20261213000200',
+  });
+  t.after(() => db.close());
+  const call = async (user, fn, args = []) =>
+    (await as(user, 'select ' + fn + ' as v', args))[0].v;
+  const old = randomUUID(),
+    id = randomUUID(),
+    group = randomUUID();
+  await db.query(
+    "update platform_roles set role='super_admin' where user_id=$1",
+    [admin],
+  );
+  const code = await call(admin, "attendance_open($1,null,'Legacy',5,2)", [
+    old,
+  ]);
+  await call(alice, 'attendance_check($1,$2)', [old, code]);
+  await call(admin, "attendance_control($1,'close')", [old]);
+  const { readFile } = await import('node:fs/promises');
+  await db.exec(
+    await readFile(
+      new URL(
+        '../supabase/migrations/20261213000200_attendance_register.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
+  assert.equal(
+    (await call(alice, 'attendance_panel($1)', [old])).personal,
+    'Present',
+  );
+  await db.query(
+    "update platform_roles set role='super_admin',office=case when user_id=$1 then 'president' else 'vice_president' end where user_id in ($1,$2)",
+    [alice, bob],
+  );
+  await db.query(
+    "insert into club_groups(id,name,state,teacher_id) values($1,'Unit','active',$2)",
+    [group, admin],
+  );
+  await assert.rejects(
+    db.query('insert into group_students(user_id,group_id) values($1,$2)', [
+      alice,
+      group,
+    ]),
+    /Hand over/,
+  );
+  await assert.rejects(
+    db.query("update platform_roles set office='president' where user_id=$1", [
+      admin,
+    ]),
+    /Hand over/,
+  );
+  await call(secondAdmin, "attendance_open($1,null,'Official',10,3)", [id]);
+  const sheet = (versions = {}) =>
+    call(
+      bob,
+      "attendance_register(null,'official',current_date-1,current_date+1,$1)",
+      [JSON.stringify(versions)],
+    );
+  const data = await sheet();
+  assert.equal(data.length, 1);
+  assert.deepEqual(
+    data[0].roster.map((r) => r.role),
+    ['president', 'vice_president', 'teach'],
+  );
+  assert.equal((await sheet({ [id]: data[0].version }))[0].roster, null);
+  await call(alice, "attendance_control($1,'close')", [id]);
+  assert.equal((await sheet())[0].roster[0].status, 'Waiting');
+  const submit = (rows) =>
+    call(bob, "attendance_edit($1,$2,'',true)", [id, JSON.stringify(rows)]);
+  const rows = data[0].roster.map((r) => ({ ...r, status: 'Present' }));
+  await assert.rejects(submit(rows.slice(1)));
+  await assert.rejects(
+    submit([...rows.slice(0, 2), { ...rows[2], revision: 5 }]),
+    /changed/,
+  );
+  assert.equal((await sheet())[0].roster[0].status, 'Waiting');
+  await submit(rows);
+  assert.equal((await sheet())[0].submitted, true);
+  await assert.rejects(submit(rows));
+});

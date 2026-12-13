@@ -247,7 +247,7 @@ $$;
 create or replace function public.attendance_summary() returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('total',count(*),'attended',count(*) filter(where status in ('Present','Late')),
  'late',count(*) filter(where status='Late')) from attendance_private.records r join attendance_private.sessions s on s.id=r.session_id
- where s.session_type is distinct from 'test' and public.is_member() and r.student=auth.uid() and not r.exempted and least(s.expires,s.closed)<=statement_timestamp()
+ where s.session_type is distinct from 'test' and public.is_member() and r.student=auth.uid() and not r.exempted and (not r.manual or r.status is not null) and least(s.expires,s.closed)<=statement_timestamp()
 $$;
 
 create or replace function public.attendance_panel(p_id uuid) returns jsonb

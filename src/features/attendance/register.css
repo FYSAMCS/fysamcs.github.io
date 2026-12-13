@@ -62,7 +62,7 @@
   background: var(--accent);
   color: var(--on);
 }
-.register .summary button:last-child {
+.register .summary > button:last-child {
   margin-left: auto;
 }
 .register .grid {
@@ -220,4 +220,62 @@
   font-weight: 600;
   padding: 12px 0;
   color: var(--accent);
+}
+
+.register:not(.reduced) .mark[data-updated='true'] {
+  animation: register-pulse 0.55s ease-out;
+}
+.register .summary details[open] {
+  width: 100%;
+}
+.register .summary details[open] footer {
+  background: var(--bg);
+  padding: 12px;
+}
+.register button.primary:hover {
+  background: var(--accent);
+  filter: brightness(0.95);
+}
+.register .mark[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.register .mark span {
+  font-size: 16px;
+}
+.register .summary {
+  font-variant-numeric: tabular-nums;
+}
+.register [role='alert'],
+.register aside strong {
+  overflow-wrap: anywhere;
+}
+.register .row-filters input[type='search'] {
+  flex: 1;
+  min-width: 180px;
+}
+.register .scope-filters {
+  align-items: end;
+}
+.register .scope-filters label:first-child select {
+  min-width: 150px;
+}
+.register .filters-toggle {
+  margin-bottom: 10px;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .register:not(.expanded) .scope-filters,
+  .register:not(.expanded) .row-filters > :not(.active-session) {
+    display: none;
+  }
+  .register .active-session {
+    width: 100%;
+    max-width: 100%;
+  }
+  .register .summary {
+    gap: 8px;
+  }
+  .register .summary > button:last-child {
+    margin-left: 0;
+  }
 }

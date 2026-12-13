@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Register } from './register';
 import {
   returnToSource,
@@ -13,7 +13,6 @@ import {
   Body,
   Button,
   Card,
-  CreationActions,
   Heading,
   NavigationRow,
   RowList,
@@ -75,34 +74,42 @@ export function AttendanceOverview({
   );
   return (
     <>
-      <Card>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}
+      >
+        <View style={{ maxWidth: '100%' }}>
+          <Choices
+            label={t('Attendance')}
+            items={[
+              ['now', t('Open now')],
+              ...(Platform.OS === 'web' && scopes.data?.length
+                ? [
+                    [
+                      'sheet',
+                      language === 'zh' ? '电子表格' : 'Spreadsheet',
+                    ] as const,
+                  ]
+                : []),
+              ['past', t('Session history')],
+            ]}
+            value={sheet ? 'sheet' : history ? 'past' : 'now'}
+            onChange={(view) => update({ view, page: '0' })}
+          />
+        </View>
         {Boolean(scopes.data?.length) && (
-          <CreationActions>
-            <Button
-              title={t('New attendance session')}
-              icon="attendance"
-              onPress={() => router.push('/attendance-new')}
-            />
-          </CreationActions>
+          <Button
+            title={t('New attendance session')}
+            icon="attendance"
+            onPress={() => router.push('/attendance-new')}
+          />
         )}
-        <Choices
-          label={t('Attendance')}
-          items={[
-            ['now', t('Open now')],
-            ...(Platform.OS === 'web' && scopes.data?.length
-              ? [
-                  [
-                    'sheet',
-                    language === 'zh' ? '电子表格' : 'Spreadsheet',
-                  ] as const,
-                ]
-              : []),
-            ['past', t('Session history')],
-          ]}
-          value={sheet ? 'sheet' : history ? 'past' : 'now'}
-          onChange={(view) => update({ view, page: '0' })}
-        />
-      </Card>
+      </View>
       {!classic && scopes.error && (
         <FetchState error={scopes.error} retry={scopes.refresh} />
       )}

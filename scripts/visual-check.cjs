@@ -522,6 +522,7 @@ async function main() {
                 profileReads++;
               if (route.request().method() === 'PATCH') {
                 const update = route.request().postDataJSON();
+                assert.equal(update.class_name, 'S2S3');
                 assert.equal(Object.hasOwn(update, 'name_zh'), !legacyProfile);
                 assert.equal(Object.hasOwn(update, 'name_en'), !legacyProfile);
                 saves++;
@@ -1083,6 +1084,19 @@ async function main() {
             .getByLabel('Chinese name', { exact: true })
             .filter({ visible: true })
             .fill('陈俊杰');
+        }
+        for (const choice of ['S2', 'Science', 'S3']) {
+          const group =
+            choice === 'S2'
+              ? 'Year'
+              : choice === 'Science'
+                ? 'Stream'
+                : 'Class';
+          await page
+            .getByRole('radiogroup', { name: group, exact: true })
+            .filter({ visible: true })
+            .getByRole('radio', { name: choice, exact: true })
+            .click();
         }
         await click('Save profile');
         await page.getByText('Profile saved.', { exact: true }).waitFor();
@@ -1719,7 +1733,7 @@ async function main() {
             .getByRole('radio', { name: 'Big class', exact: true })
             .click();
           await page
-            .getByText('Expected students · 2', { exact: true })
+            .getByText('Expected students · 4', { exact: true })
             .waitFor();
           await click('Start check-in');
           await page.waitForURL(
@@ -1763,7 +1777,7 @@ async function main() {
             await page.getByLabel('Six-digit code', { exact: true }).count(),
             0,
           );
-          assert.equal(await codeHeading.count(), 0);
+          assert.equal(await codeHeading.textContent(), changed);
           evidence.attendanceRecovery = true;
         }
         const video = page.video();
