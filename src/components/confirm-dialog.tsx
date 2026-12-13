@@ -8,7 +8,12 @@ import {
   ScrollView,
   View,
 } from 'react-native';
-import { MotionBackdrop, MotionSweep, Reveal } from './motion';
+import {
+  MotionBackdrop,
+  MotionSweep,
+  Reveal,
+  useReducedMotion,
+} from './motion';
 import { Button, Card, Heading, Body } from './ui';
 export function ConfirmDialog({
   visible,
@@ -36,6 +41,7 @@ export function ConfirmDialog({
   busy?: boolean;
 }) {
   const { t } = useLanguage();
+  const reduced = useReducedMotion();
   const { theme } = useTheme();
   const titleId = useId();
   const trigger = useRef<HTMLElement | null>(null);
@@ -120,7 +126,7 @@ export function ConfirmDialog({
     <Modal
       visible={visible}
       transparent
-      animationType="none"
+      animationType={reduced ? 'none' : 'fade'}
       onShow={focusCancelOnShow}
       onRequestClose={() => {
         if (!busy) onCancel();
@@ -145,7 +151,7 @@ export function ConfirmDialog({
           style={{ width: '100%', maxWidth: 420, maxHeight: '100%' }}
         >
           <ScrollView keyboardShouldPersistTaps="handled">
-            <Reveal variant="overlay" key={visible ? 'open' : 'closed'}>
+            <Reveal variant="overlay">
               <Card
                 immediate
                 style={{

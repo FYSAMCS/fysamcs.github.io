@@ -22,7 +22,7 @@ import {
 import { useTheme } from '../theme/provider';
 import { ClubHeader } from './dashboard';
 import { Icon } from './icon';
-import { MotionPressable, NavMarker } from './motion';
+import { MotionPressable, NavMarker, useReducedMotion } from './motion';
 import { ThemePicker } from './theme-picker';
 import { Button, IconButton, LanguageToggle } from './ui';
 import { ShellContext, legacyShell } from './layouts/layout-context';
@@ -84,6 +84,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
   const { identity } = useIdentity();
   const pathname = usePathname();
   const { section } = useGlobalSearchParams();
+  const reduced = useReducedMotion();
   const { theme } = useTheme();
   const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(() => {
@@ -376,6 +377,7 @@ function ResponsiveShell({ children }: PropsWithChildren) {
                     onPress={() => setMenu(true)}
                   />
                   <Modal
+                    animationType={reduced ? 'none' : 'fade'}
                     transparent
                     visible={menu}
                     onRequestClose={() => setMenu(false)}

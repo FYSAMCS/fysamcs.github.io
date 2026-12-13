@@ -715,6 +715,13 @@ async function main() {
           .filter({ visible: true });
         const fieldBackground = () =>
           emailInput.evaluate((el) => getComputedStyle(el).backgroundColor);
+        const settleField = () =>
+          emailInput.evaluate((el) =>
+            Promise.all(
+              el.getAnimations().map((animation) => animation.finished),
+            ),
+          );
+        await settleField();
         const originalBackground = await fieldBackground();
         await page.emulateMedia({
           colorScheme: scheme === 'light' ? 'dark' : 'light',
@@ -727,6 +734,7 @@ async function main() {
             original: originalBackground,
           },
         );
+        await settleField();
         await page.emulateMedia({ colorScheme: scheme });
         await page.waitForFunction(
           ({ el, original }) =>
@@ -984,8 +992,18 @@ async function main() {
             Math.round((await primary.boundingBox()).width);
           assert.equal(await width(), 208);
           await click('Collapse navigation');
+          await primary.evaluate((el) =>
+            Promise.all(
+              el.getAnimations().map((animation) => animation.finished),
+            ),
+          );
           assert.equal(await width(), 64);
           await click('Expand navigation');
+          await primary.evaluate((el) =>
+            Promise.all(
+              el.getAnimations().map((animation) => animation.finished),
+            ),
+          );
           assert.equal(await width(), 208);
         }
         if (['desktop', 'laptop', 'full-hd'].includes(size.name)) {

@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type PropsWithChildren,
@@ -21,6 +22,36 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+
+function ControlTransitions() {
+  const {
+    theme: { motion },
+  } = useTheme();
+  return (
+    <style>{`
+    @media (prefers-reduced-motion: no-preference) {
+      :where(button, input, textarea, select, a, [role="button"], [role="link"],
+        [role="tab"], [role="radio"], [role="checkbox"], [role="switch"],
+        [role="gridcell"], [role="row"], [aria-selected], [aria-pressed]) {
+        transition-property: background-color, border-color, color, box-shadow;
+        transition-duration: ${motion.selection}ms;
+        transition-timing-function: ease-out;
+      }
+      [data-testid="desktop-sidebar"] {
+        transition: width ${motion.content}ms ease-out, padding ${motion.content}ms ease-out;
+        overflow: hidden;
+      }
+      @keyframes hub-enter {
+        from { opacity: 0; translate: 0 6px; }
+      }
+      :where([role="alert"], [role="status"], [data-testid="navigation-row"],
+        [role="toolbar"], [role="listitem"], [role="tabpanel"]) {
+        animation: hub-enter ${motion.content}ms ease-out;
+      }
+    }
+  `}</style>
+  );
+}
 
 type MotionPreference = 'system' | 'reduced';
 const preferenceKey = 'microhub.motion';
@@ -106,6 +137,9 @@ export function MotionProvider({ children }: PropsWithChildren) {
         setPreference,
       }}
     >
+      {Platform.OS === 'web' && !systemReduced && preference !== 'reduced' && (
+        <ControlTransitions />
+      )}
       {children}
     </MotionContext.Provider>
   );
@@ -212,8 +246,54 @@ export function Reveal({
     <View style={props.style} testID={props.testID}>
       {props.children}
     </View>
+  ) : Platform.OS === 'web' ? (
+    <BrowserReveal {...props} />
   ) : (
     <AnimatedReveal {...props} />
+  );
+}
+
+// Start before paint and keep animation off the JS thread during route loading.
+// Do not remount the content: editors and the register must retain focus.
+function BrowserReveal({
+  children,
+  style,
+  testID,
+  delay = 0,
+  variant = 'content',
+  direction = 0,
+  trigger,
+  fullOpacity,
+}: RevealProps) {
+  const node = useRef<React.ComponentRef<typeof View>>(null);
+  const reduced = useReducedMotion();
+  const duration = useTheme().theme.motion[variant];
+  useLayoutEffect(() => {
+    const element = node.current as unknown as HTMLElement | null;
+    if (reduced || !element?.animate) return;
+    const overlay = variant === 'overlay';
+    const dy = direction ? 0 : variant === 'page' ? 22 : 10;
+    const animation = element.animate(
+      [
+        {
+          opacity: fullOpacity ? 1 : 0.18,
+          transform: `translate(${direction}px, ${dy}px) scale(${overlay ? 0.95 : 1})`,
+        },
+        { opacity: 1, transform: 'none' },
+      ],
+      {
+        duration,
+        delay,
+        easing: 'cubic-bezier(.2,.75,.25,1)',
+        fill: 'backwards',
+      },
+    );
+    return () => animation.cancel();
+  }, [delay, direction, duration, fullOpacity, reduced, trigger, variant]);
+  return (
+    <View ref={node} style={style} testID={testID}>
+      {children}
+    </View>
   );
 }
 

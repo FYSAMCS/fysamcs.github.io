@@ -116,7 +116,7 @@ export function Panel({
     <Reveal
       testID="motion-card"
       delay={delay}
-      immediate={immediate ?? delay === undefined}
+      immediate={immediate ?? (Platform.OS !== 'web' && delay === undefined)}
       style={[styles.card, style]}
     >
       {children}

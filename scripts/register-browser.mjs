@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { extname, resolve, sep } from 'node:path';
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { admin, homeworkBackend } from '../tests/homework-backend.mjs';
@@ -13,10 +13,7 @@ await mkdir(output, { recursive: true });
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
-    const file = resolve(
-      root,
-      '.' + path + (path.endsWith('/') ? 'index.html' : ''),
-    );
+    const file = resolve(root, '.' + path, extname(path) ? '' : 'index.html');
     if (!file.startsWith(root + sep)) throw Error();
     const body = await readFile(file);
     res.setHeader(
@@ -166,6 +163,47 @@ try {
       .waitFor();
     await page.goto(origin + '/attendance/?view=sheet');
     await page.locator('.register table').waitFor();
+    const history = page.getByRole('radio', { name: 'Session history' });
+    const sheet = page.getByRole('radio', { name: 'Spreadsheet' });
+    const content = page.getByTestId('screen-content').filter({ has: history });
+    await page.waitForTimeout(450);
+    assert.match(
+      await history.evaluate((el) => getComputedStyle(el).transitionProperty),
+      /background-color/,
+    );
+    // Sample inside the page so navigation and Playwright round trips cannot
+    // hide short-lived frames on busy runners.
+    await content.evaluate((el) => {
+      const start = performance.now();
+      const sample = () => {
+        if (
+          el.getAnimations().length &&
+          getComputedStyle(el).transform !== 'none'
+        ) {
+          el.dataset.motionObserved = 'true';
+        } else if (performance.now() - start < 5000)
+          requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    await history.click();
+    await page.waitForURL(/view=past/);
+    await page
+      .locator('[data-motion-observed="true"]')
+      .waitFor({ timeout: 5000 });
+    await content.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    );
+    assert.equal(
+      await content.evaluate((el) => getComputedStyle(el).transform),
+      'none',
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await sheet.click();
+    await page.locator('.register.reduced table').waitFor();
+    assert.equal(await content.evaluate((el) => el.getAnimations().length), 0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('.register:not(.reduced) table').waitFor();
     const capture = async (width, height, suffix = '') => {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(400);

@@ -12,7 +12,7 @@ import { ClassScope, useClassGroups } from '../features/class-scope';
 import { profileName } from '../lib/profile-name';
 import { useLanguage } from '../locales/provider';
 import { ContentGrid } from './layout';
-import { MotionPressable, Reveal } from './motion';
+import { MotionPressable, Reveal, useReducedMotion } from './motion';
 import { router } from 'expo-router';
 import {
   StyleSheet,
@@ -39,6 +39,7 @@ export function ClubHeader({
   context?: string;
 }) {
   const { t, language } = useLanguage();
+  const reduced = useReducedMotion();
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   const anchor = useRef<React.ComponentRef<typeof View>>(null);
@@ -105,6 +106,7 @@ export function ClubHeader({
         </MotionPressable>
       </View>
       <Modal
+        animationType={reduced ? 'none' : 'fade'}
         visible={!!position}
         transparent
         onRequestClose={() => setPosition(null)}
