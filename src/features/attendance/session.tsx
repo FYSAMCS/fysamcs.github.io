@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useTheme } from '../../theme/provider';
 import { useContentWidth } from '../../components/layouts/layout-context';
 import { Icon } from '../../components/icon';
-import { MotionPressable, Reveal } from '../../components/motion';
+import { AnimatedMark, MotionPressable, Reveal } from '../../components/motion';
 import { Label, MarkText, line } from './presentation';
 import { classLabel } from '../../lib/school-class';
 import { Text, View, Platform } from 'react-native';
@@ -277,7 +277,11 @@ export function AttendanceSession({ id }: { id: string }) {
         <Reveal style={{ maxWidth: 640 }}>
           <Card immediate>
             <View style={line}>
-              {s.checked_at && <Icon name="check" size={28} />}
+              {s.checked_at && (
+                <AnimatedMark active>
+                  <Icon name="check" size={28} />
+                </AnimatedMark>
+              )}
               <Heading>
                 {s.checked_at
                   ? t('Check-in recorded.')

@@ -86,7 +86,7 @@ export function Register({
           '--hover': c.subtle,
           '--selected': c.selected,
           '--red': c.error,
-          '--green': c.successText,
+
           '--amber': c.warningText,
           '--bg': c.background,
         } as CSSProperties
@@ -546,7 +546,11 @@ function Grid({
                           )
                         }
                       >
-                        <span key={cell.revision} className="mark-label">
+                        <span
+                          key={cell.revision}
+                          className="mark-label"
+                          data-updated={cell.revision > 0}
+                        >
                           <span aria-hidden>
                             {
                               {

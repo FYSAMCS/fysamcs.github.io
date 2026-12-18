@@ -29,6 +29,7 @@ function Navigation() {
   const detail = typeof id === 'string' && id.length > 0;
   return (
     <RouteMotionProvider
+      pathname={pathname}
       routeKey={JSON.stringify([
         pathname,
         id,

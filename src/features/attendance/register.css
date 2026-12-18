@@ -145,7 +145,7 @@
   background: var(--hover);
 }
 .register [data-mark='Present'] {
-  color: var(--green);
+  color: var(--accent);
 }
 .register [data-mark='Late'] {
   color: var(--amber);
@@ -170,7 +170,7 @@
   margin-right: auto;
 }
 .register:not(.reduced) aside {
-  animation: register-open 0.18s ease-out;
+  animation: register-open 0.2s ease-out;
 }
 .register:not(.reduced) tbody :is(td, th) {
   transition: background 0.14s;
@@ -180,7 +180,7 @@
 }
 @keyframes register-open {
   from {
-    transform: translateX(10px);
+    transform: translateY(10px);
     opacity: 0.5;
   }
 }
@@ -222,8 +222,8 @@
   color: var(--accent);
 }
 
-.register:not(.reduced) .mark[data-updated='true'] {
-  animation: register-pulse 0.55s ease-out;
+.register:not(.reduced) .mark-label[data-updated='true'] {
+  animation: register-pulse 0.3s ease-out;
 }
 .register .summary details[open] {
   width: 100%;

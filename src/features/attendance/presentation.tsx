@@ -1,4 +1,6 @@
-import { Text, type ViewStyle } from 'react-native';
+import { useRef, useEffect } from 'react';
+import { useReducedMotion } from '../../components/motion';
+import { Platform, Text, type ViewStyle } from 'react-native';
 import type { PropsWithChildren } from 'react';
 import { useTheme } from '../../theme/provider';
 import { useLanguage } from '../../locales/provider';
@@ -48,6 +50,20 @@ export function MarkText({ mark }: { mark: Mark }) {
   const {
     theme: { color, font },
   } = useTheme();
+  const element = useRef<React.ComponentRef<typeof Text>>(null);
+  const reduced = useReducedMotion();
+  const previous = useRef(mark);
+  useEffect(() => {
+    const changed = previous.current !== mark;
+    previous.current = mark;
+    if (!changed || reduced || Platform.OS !== 'web') return;
+    const node = element.current as unknown as HTMLElement | null;
+    const animation = node?.animate?.(
+      [{ backgroundColor: color.selected }, { backgroundColor: 'transparent' }],
+      300,
+    );
+    return () => animation?.cancel();
+  }, [mark, reduced, color.selected]);
   const tones = {
     Present: color.primary,
     Late: color.warningText,
@@ -56,6 +72,7 @@ export function MarkText({ mark }: { mark: Mark }) {
   };
   return (
     <Text
+      ref={element}
       style={{
         fontFamily: font,
         fontSize: 14,

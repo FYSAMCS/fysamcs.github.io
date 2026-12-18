@@ -760,3 +760,7 @@ Widened authorized session views and combined time, recovered code and host acti
 ### feat(attendance): keep spreadsheet context through edits and roster corrections · codex/attendance-workbook
 
 Added precise session links for days with multiple meetings, compact selection controls, an export and status toolbar, and separate realtime subscription changes from foreground data resets. Kept password protected test cleanup and export gating. Formatting checked. Keyboard, conflict and export checks pending.
+
+### feat(attendance): animate local updates and preserve focused cells · codex/attendance-workbook
+
+Applied a 240 ms attendance section transition, 300 ms mark highlight, 200 ms toolbar entrance and animated receipt check. The revision only keys the label, leaving the cell button in place. Existing reduced motion gates apply. Formatting checked. Next verify the rendered workflows and timing.

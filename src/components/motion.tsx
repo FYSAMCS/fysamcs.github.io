@@ -172,23 +172,38 @@ export function useGlitchOffset(active = true, playthrough = 0) {
   return reduced ? undefined : offset;
 }
 
-type MotionRoute = { key: string; depth: number; direction: number };
+type MotionRoute = {
+  key: string;
+  depth: number;
+  direction: number;
+  pathname?: string;
+  sectionChange?: boolean;
+};
 const RouteMotionContext = createContext<MotionRoute | null>(null);
 
 export function RouteMotionProvider({
   routeKey,
+  pathname,
   depth,
   detail,
   children,
-}: PropsWithChildren<{ routeKey: string; depth: number; detail: boolean }>) {
+}: PropsWithChildren<{
+  routeKey: string;
+  pathname?: string;
+  depth: number;
+  detail: boolean;
+}>) {
   const [route, setRoute] = useState<MotionRoute>({
     key: routeKey,
+    pathname,
     depth,
     direction: detail ? 24 : 0,
   });
   if (route.key !== routeKey)
     setRoute({
       key: routeKey,
+      pathname,
+      sectionChange: pathname === '/attendance' && route.pathname === pathname,
       depth,
       direction: depth < route.depth ? -24 : detail ? 24 : 0,
     });
@@ -267,7 +282,12 @@ function BrowserReveal({
 }: RevealProps) {
   const node = useRef<React.ComponentRef<typeof View>>(null);
   const reduced = useReducedMotion();
-  const duration = useTheme().theme.motion[variant];
+  const { theme } = useTheme();
+  const route = useRouteMotion();
+  const duration =
+    variant === 'page' && route?.sectionChange
+      ? theme.motion.content
+      : theme.motion[variant];
   useLayoutEffect(() => {
     const element = node.current as unknown as HTMLElement | null;
     if (reduced || !element?.animate) return;
