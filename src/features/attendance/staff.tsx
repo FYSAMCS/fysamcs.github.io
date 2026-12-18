@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import { useState } from 'react';
 import { Body, Button, Card, Heading } from '../../components/ui';
 import { Choices, Messages } from '../../components/form-controls';
@@ -47,6 +48,7 @@ export function StaffAttendance({
       {!submitted && (
         <Button
           title={zh ? '提交干部点名' : 'Submit staff attendance'}
+          fullWidth
           busy={action.busy}
           disabled={marked !== rows.length}
           onPress={() =>
@@ -84,7 +86,7 @@ function StaffRow({
     zh = language === 'zh',
     name = zh ? row.zh : row.en;
   return (
-    <>
+    <View style={{ gap: 8 }}>
       <Body>
         {name} ·{' '}
         {row.role === 'president'
@@ -109,6 +111,6 @@ function StaffRow({
         ]}
         onChange={change}
       />
-    </>
+    </View>
   );
 }

@@ -1,5 +1,11 @@
 import { router } from 'expo-router';
-import { Platform } from 'react-native';
+import { useTheme } from '../../theme/provider';
+import { useContentWidth } from '../../components/layouts/layout-context';
+import { Icon } from '../../components/icon';
+import { Reveal } from '../../components/motion';
+import { Label, MarkText, line } from './presentation';
+import { classLabel } from '../../lib/school-class';
+import { Text, View, Platform } from 'react-native';
 import { dateInput } from '../../lib/malaysia-time';
 import { StaffAttendance } from './staff';
 import {
@@ -36,6 +42,10 @@ import {
 } from './api';
 
 export function AttendanceSession({ id }: { id: string }) {
+  const { theme } = useTheme();
+  const width = useContentWidth();
+  const wide = width >= theme.breakpoint.rosterSplit;
+  const narrow = width < theme.breakpoint.medium;
   const selection = useStudentSelection((row: Roll) => row.student!);
   const [batch, setBatch] = useState(false);
   const { t, language, dueLabel } = useLanguage();
@@ -99,7 +109,7 @@ export function AttendanceSession({ id }: { id: string }) {
     ) ?? 0;
   const matches = (roster ?? []).filter(
     (r) =>
-      (!missing || r.status === 'Absent' || r.status === 'Waiting') &&
+      (!missing || r.status === 'Absent' || (live && r.status === 'Waiting')) &&
       (r.en + ' ' + r.zh)
         .toLocaleLowerCase()
         .includes(search.trim().toLocaleLowerCase()),
@@ -109,6 +119,17 @@ export function AttendanceSession({ id }: { id: string }) {
     Math.max(0, Math.ceil(matches.length / 20) - 1),
   );
   const remaining = Math.max(0, Math.ceil((s.deadline - now) / 1000));
+  const zh = language === 'zh';
+  const manualRows = roster?.filter((r) => r.manual) ?? [];
+  const sideStaff = wide && live && manualRows.length > 0;
+  const timer =
+    Math.floor(remaining / 60)
+      .toString()
+      .padStart(2, '0') +
+    ':' +
+    String(remaining % 60).padStart(2, '0');
+  const personal =
+    !live && !s.manual && s.personal === 'Waiting' ? 'Absent' : s.personal;
   const canCheck = live && !s.manual && s.personal === 'Waiting';
   async function submit() {
     await act.run(async () => {
@@ -122,217 +143,315 @@ export function AttendanceSession({ id }: { id: string }) {
       }
       setInput('');
       await result.refresh();
-      return 'Check-in recorded.';
+      if (!receipt.checked_at) return 'Check-in recorded.';
     });
   }
+  const sheetLink = Platform.OS === 'web' && s.manager && s.session_type && (
+    <Button
+      variant="secondary"
+      title={language === 'zh' ? '打开电子表格' : 'Open spreadsheet'}
+      onPress={() =>
+        router.push({
+          pathname: '/attendance',
+          params: {
+            view: 'sheet',
+            day: dateInput(s.opened).slice(0, 10),
+            mode: s.session_type!,
+            ...(s.group_id ? { scope: s.group_id } : {}),
+          },
+        })
+      }
+    />
+  );
+  const staff = s.manager && manualRows.length > 0 && (
+    <StaffAttendance
+      key={id}
+      id={id}
+      rows={manualRows}
+      submitted={!!s.staff_submitted_at}
+      refresh={refresh}
+    />
+  );
   return (
     <>
-      <Card>
-        <Badge label={s.group_name ?? t('Big class')} />
-        <Heading>{s.title}</Heading>
-        {s.session_type === 'test' && (
-          <Badge label={language === 'zh' ? '测试场次' : 'Test session'} />
-        )}
-        <Body>
-          {t(live ? 'Check-in ends' : 'Check-in ended')} · {dueLabel(s.ends)}
-        </Body>
-        {live && (
-          <Body>
-            {t('Time remaining')} · {Math.floor(remaining / 60)}:
-            {String(remaining % 60).padStart(2, '0')}
-          </Body>
-        )}
-        {s.personal && (
-          <Badge
-            label={t(
-              markLabel(
-                !live && !s.manual && s.personal === 'Waiting'
-                  ? 'Absent'
-                  : s.personal,
-              ),
+      <View style={[line, { justifyContent: 'space-between' }]}>
+        <View style={{ gap: 6, flexShrink: 1 }}>
+          <Heading>{s.title}</Heading>
+          <View style={line}>
+            <Label muted>
+              {s.group_name ?? t('Big class')} ·{' '}
+              {t(live ? 'Check-in ends' : 'Check-in ended')} ·{' '}
+              {dueLabel(s.ends)}
+            </Label>
+            {s.session_type === 'test' && (
+              <Badge label={zh ? '测试场次' : 'Test session'} />
             )}
-          />
-        )}
-        {!s.personal && <Body>{t('Check-in not required')}</Body>}
-        {s.checked_at && (
-          <Body>
-            {t('Check-in receipt')} · {dueLabel(s.checked_at)}
-          </Body>
-        )}
-      </Card>
-      {canCheck && (
-        <Card>
-          <Field
-            label={t('Six-digit code')}
-            value={input}
-            onChangeText={(v) => setInput(v.replace(/\D/g, '').slice(0, 6))}
-            keyboardType="number-pad"
-            placeholder="000000"
-            autoComplete="off"
-            onSubmitEditing={() => {
-              if (input.length === 6) void submit();
-            }}
-          />
-          <Button
-            title={t('Check in now')}
-            busy={act.busy}
-            disabled={input.length !== 6}
-            onPress={() => void submit()}
-          />
-        </Card>
-      )}
+            {s.manager && personal && <MarkText mark={personal} />}
+            {!personal && <Label muted>{t('Check-in not required')}</Label>}
+          </View>
+        </View>
+        {sheetLink}
+      </View>
       {live && s.manager && (
         <Card>
-          {s.code ? (
-            <>
+          <View style={[line, { justifyContent: 'space-between', gap: 20 }]}>
+            <View style={{ gap: 4, maxWidth: '100%' }}>
               <Heading>{t('Attendance code')}</Heading>
-              <Heading>{s.code}</Heading>
-            </>
-          ) : (
-            <Notice
-              text={t('Replace the code once to show it after a refresh.')}
-            />
-          )}
-          <Button
-            title={t('Generate replacement code')}
-            variant="secondary"
-            onPress={() => setControl('rotate')}
-          />
-          <Button
-            title={t('End check-in')}
-            variant="secondary"
-            onPress={() => setControl('close')}
-          />
+              {s.code ? (
+                <Text
+                  selectable
+                  accessibilityRole="header"
+                  style={{
+                    fontFamily: theme.font,
+                    fontVariant: ['tabular-nums'],
+                    fontSize: narrow ? 36 : 48,
+                    letterSpacing: 4,
+                    fontWeight: '800',
+                    color: theme.color.primary,
+                  }}
+                >
+                  {s.code}
+                </Text>
+              ) : (
+                <Notice
+                  text={t('Replace the code once to show it after a refresh.')}
+                />
+              )}
+            </View>
+            <View style={{ gap: 4 }}>
+              <Label muted bold>
+                {t('Time remaining')}
+              </Label>
+              <Label size={narrow ? 28 : 40} bold>
+                {timer}
+              </Label>
+            </View>
+            <View style={{ gap: 8 }}>
+              <Button
+                title={t('Generate replacement code')}
+                variant="secondary"
+                onPress={() => setControl('rotate')}
+              />
+              <Button
+                title={t('End check-in')}
+                variant="ghost"
+                onPress={() => setControl('close')}
+              />
+            </View>
+          </View>
         </Card>
       )}
-      {Platform.OS === 'web' && s.manager && s.session_type && (
-        <Button
-          variant="secondary"
-          title={language === 'zh' ? '打开电子表格' : 'Open spreadsheet'}
-          onPress={() =>
-            router.push({
-              pathname: '/attendance',
-              params: {
-                view: 'sheet',
-                day: dateInput(s.opened).slice(0, 10),
-                mode: s.session_type!,
-                ...(s.group_id ? { scope: s.group_id } : {}),
-              },
-            })
-          }
-        />
+      {canCheck && (
+        <View style={{ maxWidth: 600, width: '100%' }}>
+          <Card>
+            <View style={[line, { justifyContent: 'space-between' }]}>
+              <Label muted bold>
+                {t('Time remaining')}
+              </Label>
+              <Label bold size={30}>
+                {timer}
+              </Label>
+            </View>
+            <Field
+              label={t('Six-digit code')}
+              value={input}
+              onChangeText={(v) => setInput(v.replace(/\D/g, '').slice(0, 6))}
+              keyboardType="number-pad"
+              placeholder="000000"
+              autoComplete="off"
+              onSubmitEditing={() => {
+                if (input.length === 6) void submit();
+              }}
+            />
+            <Button
+              title={t('Check in now')}
+              busy={act.busy}
+              disabled={input.length !== 6}
+              onPress={() => void submit()}
+            />
+          </Card>
+        </View>
+      )}
+
+      {!canCheck && personal && (!s.manager || s.checked_at) && (
+        <Reveal style={{ maxWidth: 640 }}>
+          <Card immediate>
+            <View style={line}>
+              {s.checked_at && <Icon name="check" size={28} />}
+              <Heading>
+                {s.checked_at
+                  ? t('Check-in recorded.')
+                  : s.manual && personal === 'Waiting'
+                    ? zh
+                      ? '等待干部点名'
+                      : 'Staff attendance pending'
+                    : t(markLabel(personal))}
+              </Heading>
+            </View>
+            {s.checked_at && (
+              <View style={[line, { justifyContent: 'space-between' }]}>
+                <Label muted>
+                  {t('Check-in receipt')} · {dueLabel(s.checked_at)}
+                </Label>
+                <MarkText mark={personal} />
+              </View>
+            )}
+          </Card>
+        </Reveal>
       )}
       <Messages action={act} />
-      {s.manager && roster && (
-        <StaffAttendance
-          key={id}
-          id={id}
-          rows={roster.filter((r) => r.manual)}
-          submitted={!!s.staff_submitted_at}
-          refresh={refresh}
-        />
-      )}
       {roster && (
-        <Card>
-          <Heading>{t('Attendance roster')}</Heading>
-          <Body>
-            {t('Attended')} · {counts} / {roster.length}　
-            {t(live ? 'Not checked in' : 'Absent')} ·{' '}
-            {
-              roster.filter((r) =>
-                live
-                  ? r.status === 'Waiting' || r.status === 'Absent'
-                  : r.status === 'Absent',
-              ).length
-            }
-          </Body>
-          <Choices
-            items={[
-              ['all', t('All students')],
-              ['missing', t(live ? 'Not checked in' : 'Absent')],
-            ]}
-            value={missing ? 'missing' : 'all'}
-            onChange={(value) => {
-              setMissing(value === 'missing');
-              setRosterPage(0);
+        <View
+          style={{
+            flexDirection: sideStaff ? 'row' : 'column',
+            alignItems: 'flex-start',
+            gap: 16,
+          }}
+        >
+          <View
+            style={{
+              flex: sideStaff ? 1 : undefined,
+              width: sideStaff ? undefined : '100%',
+              minWidth: 0,
             }}
-          />
-          <Field
-            label={t('Find a name')}
-            value={search}
-            onChangeText={(value) => {
-              setSearch(value);
-              setRosterPage(0);
-            }}
-          />
-          {s.manager && !s.live && (
-            <StudentSelectionBar
-              selection={selection}
-              visible={matches
+          >
+            <Card>
+              <View style={[line, { justifyContent: 'space-between' }]}>
+                <Heading>{t('Attendance roster')}</Heading>
+                <Label muted>
+                  {t('Attended')} · {counts} / {roster.length}　
+                  {t(live ? 'Not checked in' : 'Absent')} ·{' '}
+                  {
+                    roster.filter(
+                      (r) =>
+                        r.status === 'Absent' ||
+                        (live && r.status === 'Waiting'),
+                    ).length
+                  }
+                </Label>
+              </View>
+              <View style={[line, { justifyContent: 'space-between' }]}>
+                <Choices
+                  items={[
+                    ['all', t('All students')],
+                    ['missing', t(live ? 'Not checked in' : 'Absent')],
+                  ]}
+                  value={missing ? 'missing' : 'all'}
+                  onChange={(value) => {
+                    setMissing(value === 'missing');
+                    setRosterPage(0);
+                  }}
+                />
+                <View style={{ flexGrow: 1, minWidth: 160 }}>
+                  <Field
+                    label={t('Find a name')}
+                    value={search}
+                    onChangeText={(value) => {
+                      setSearch(value);
+                      setRosterPage(0);
+                    }}
+                  />
+                </View>
+              </View>
+              {s.manager && !s.live && (
+                <StudentSelectionBar
+                  selection={selection}
+                  visible={matches
+                    .slice(currentPage * 20, currentPage * 20 + 20)
+                    .filter((row) => row.student && !row.manual)}
+                  busy={act.busy}
+                />
+              )}
+              {s.manager &&
+                !s.live &&
+                selection.enabled &&
+                selection.selected.length > 0 && (
+                  <Button
+                    title={t('Correct selected records')}
+                    onPress={() => {
+                      setBatch(true);
+                      setMark('Present');
+                      setReason('');
+                    }}
+                  />
+                )}
+              {matches
                 .slice(currentPage * 20, currentPage * 20 + 20)
-                .filter((row) => row.student && !row.manual)}
-              busy={act.busy}
-            />
-          )}
-          {s.manager &&
-            !s.live &&
-            selection.enabled &&
-            selection.selected.length > 0 && (
-              <Button
-                title={t('Correct selected records')}
-                onPress={() => {
-                  setBatch(true);
-                  setMark('Present');
-                  setReason('');
-                }}
+                .map((r, index) => {
+                  const name = language === 'zh' ? r.zh : r.en;
+                  return (
+                    <View
+                      key={r.student ?? index}
+                      style={[
+                        line,
+                        {
+                          borderTopWidth: 1,
+                          borderColor: theme.color.border,
+                          paddingTop: 10,
+                          gap: 8,
+                        },
+                      ]}
+                    >
+                      <View style={{ flexGrow: 1, flexBasis: 135, gap: 3 }}>
+                        <Label bold size={15}>
+                          {name}
+                        </Label>
+                        {r.manual && (
+                          <Label muted>
+                            {zh ? '干部点名' : 'Staff attendance'}
+                          </Label>
+                        )}
+                      </View>
+                      <View style={{ width: narrow ? 68 : 88 }}>
+                        <Label muted>
+                          {classLabel(r.school ?? '', language) || '—'}
+                        </Label>
+                      </View>
+                      <View style={{ width: 110 }}>
+                        <MarkText mark={r.status} />
+                      </View>
+                      {s.manager &&
+                        !s.live &&
+                        r.student &&
+                        !r.manual &&
+                        (selection.enabled ? (
+                          <StudentChoice
+                            name={name}
+                            checked={selection.has(r)}
+                            disabled={act.busy}
+                            onPress={() => selection.toggle(r)}
+                          />
+                        ) : (
+                          <Button
+                            title={t('Correct record')}
+                            accessibilityLabel={
+                              t('Correct record') + ' · ' + name
+                            }
+                            variant="secondary"
+                            onPress={() => {
+                              setEdit(r);
+                              setMark(
+                                r.status === 'Absent' ? 'Late' : 'Present',
+                              );
+                              setReason('');
+                            }}
+                          />
+                        ))}
+                    </View>
+                  );
+                })}
+              {!matches.length && <Body>{t('No matching students.')}</Body>}
+              <Paging
+                page={currentPage}
+                count={matches.length - currentPage * 20}
+                onChange={setRosterPage}
               />
-            )}
-          {matches
-            .slice(currentPage * 20, currentPage * 20 + 20)
-            .map((r, index) => {
-              const name = language === 'zh' ? r.zh : r.en;
-              return (
-                <Card key={r.student ?? index}>
-                  <Heading>{name}</Heading>
-                  {r.manual && (
-                    <Body>
-                      {language === 'zh' ? '干部点名' : 'Staff attendance'}
-                    </Body>
-                  )}
-                  <Badge label={t(markLabel(r.status))} />
-                  {s.manager &&
-                    !s.live &&
-                    r.student &&
-                    !r.manual &&
-                    (selection.enabled ? (
-                      <StudentChoice
-                        name={name}
-                        checked={selection.has(r)}
-                        disabled={act.busy}
-                        onPress={() => selection.toggle(r)}
-                      />
-                    ) : (
-                      <Button
-                        title={t('Correct record')}
-                        accessibilityLabel={t('Correct record') + ' · ' + name}
-                        variant="secondary"
-                        onPress={() => {
-                          setEdit(r);
-                          setMark(r.status === 'Absent' ? 'Late' : 'Present');
-                          setReason('');
-                        }}
-                      />
-                    ))}
-                </Card>
-              );
-            })}
-          {!matches.length && <Body>{t('No matching students.')}</Body>}
-          <Paging
-            page={currentPage}
-            count={matches.length - currentPage * 20}
-            onChange={setRosterPage}
-          />
-        </Card>
+            </Card>
+          </View>
+          {staff && (
+            <View style={{ width: sideStaff ? '34%' : '100%' }}>{staff}</View>
+          )}
+        </View>
       )}
       {s.manager && !!s.corrections?.length && (
         <Card>

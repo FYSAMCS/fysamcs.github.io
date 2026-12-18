@@ -752,3 +752,7 @@ Added compact responsive lists, keyboard-accessible underlined choices, rate sum
 ### feat(attendance): preview recipients and expected turnout before opening · codex/attendance-workbook
 
 Shared creation and event setup now show a live audience summary beside the form with persistent actions. Narrow screens stack the summary. Adjusted the existing browser count assertion for the separate numeric display. Formatting checked, awaiting browser rehearsal. No database changes.
+
+### feat(attendance): split live roll call and focus student check-in · codex/attendance-workbook
+
+Widened authorized session views and combined time, recovered code and host actions. Added responsive staff and roster panes, snapshot class labels, a focused student form and a timestamped receipt. Retained server permission checks and timing. TypeScript passed. Live workflow rehearsal pending.
