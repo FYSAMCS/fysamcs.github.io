@@ -37,6 +37,11 @@ type Props = {
   test?: boolean;
   clearance?: string;
 };
+// When the focused draft input is removed, keep Escape available in the editor.
+function focusConflict(message: HTMLParagraphElement | null) {
+  if (message && document.activeElement === document.body) message.focus();
+}
+
 export function Register({
   scopes,
   initial,
@@ -619,7 +624,7 @@ function Grid({
               : selected.length + (zh ? ' 人已选' : ' selected')}
           </strong>
           {stale ? (
-            <p role="alert">
+            <p ref={focusConflict} tabIndex={-1} role="alert">
               {zh
                 ? '记录已更新，请取消并重新选择。'
                 : 'Record changed. Cancel and reselect.'}

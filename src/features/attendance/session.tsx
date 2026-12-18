@@ -121,6 +121,8 @@ export function AttendanceSession({ id }: { id: string }) {
   const zh = language === 'zh';
   const manualRows = roster?.filter((r) => r.manual) ?? [];
   const sideStaff = wide && live && manualRows.length > 0;
+  const canCorrect = s.manager && !s.live;
+  const actionWidth = selection.enabled ? 44 : 154;
   const timer =
     Math.floor(remaining / 60)
       .toString()
@@ -357,32 +359,52 @@ export function AttendanceSession({ id }: { id: string }) {
                   />
                 </View>
               </View>
-              {s.manager && !s.live && (
-                <StudentSelectionBar
-                  selection={selection}
-                  visible={matches
-                    .slice(currentPage * 20, currentPage * 20 + 20)
-                    .filter((row) => row.student && !row.manual)}
-                  busy={act.busy}
-                />
-              )}
-              {s.manager &&
-                !s.live &&
-                selection.enabled &&
-                selection.selected.length > 0 && (
-                  <Button
-                    title={t('Correct selected records')}
-                    onPress={() => {
-                      setBatch(true);
-                      setMark('Present');
-                      setReason('');
-                    }}
+              {canCorrect && (
+                <View style={[line, { justifyContent: 'space-between' }]}>
+                  <StudentSelectionBar
+                    selection={selection}
+                    visible={matches
+                      .slice(currentPage * 20, currentPage * 20 + 20)
+                      .filter((row) => row.student && !row.manual)}
+                    busy={act.busy}
                   />
-                )}
+                  {selection.enabled && selection.selected.length > 0 && (
+                    <Button
+                      title={t('Correct selected records')}
+                      onPress={() => {
+                        setBatch(true);
+                        setMark('Present');
+                        setReason('');
+                      }}
+                    />
+                  )}
+                </View>
+              )}
+              {!narrow && matches.length > 0 && (
+                <View style={[line, { gap: 8 }]}>
+                  <View style={{ flex: 1 }}>
+                    <Label bold muted>
+                      {zh ? '姓名' : 'Name'}
+                    </Label>
+                  </View>
+                  <View style={{ width: 88 }}>
+                    <Label bold muted>
+                      {zh ? '班级' : 'Class'}
+                    </Label>
+                  </View>
+                  <View style={{ width: 110 }}>
+                    <Label bold muted>
+                      {zh ? '状态' : 'Status'}
+                    </Label>
+                  </View>
+                  {canCorrect && <View style={{ width: actionWidth }} />}
+                </View>
+              )}
               {matches
                 .slice(currentPage * 20, currentPage * 20 + 20)
                 .map((r, index) => {
-                  const name = language === 'zh' ? r.zh : r.en;
+                  const name = zh ? r.zh : r.en;
+                  const school = classLabel(r.school ?? '', language) || '—';
                   return (
                     <View
                       key={r.student ?? index}
@@ -400,84 +422,94 @@ export function AttendanceSession({ id }: { id: string }) {
                         },
                       ]}
                     >
-                      <View style={{ flexGrow: 1, flexBasis: 135, gap: 3 }}>
+                      <View style={{ flex: 1, minWidth: 80, gap: 3 }}>
                         <Label bold size={15}>
                           {name}
                         </Label>
+                        {narrow && <Label muted>{school}</Label>}
                         {r.manual && (
                           <Label muted>
                             {zh ? '干部点名' : 'Staff attendance'}
                           </Label>
                         )}
                       </View>
-                      <View style={{ width: narrow ? 68 : 88 }}>
-                        <Label muted>
-                          {classLabel(r.school ?? '', language) || '—'}
-                        </Label>
-                      </View>
+                      {!narrow && (
+                        <View style={{ width: 88 }}>
+                          <Label muted>{school}</Label>
+                        </View>
+                      )}
                       <View style={{ width: narrow ? 92 : 110 }}>
                         <MarkText mark={r.status} />
                       </View>
-                      {s.manager &&
-                        !s.live &&
-                        r.student &&
-                        !r.manual &&
-                        (selection.enabled ? (
-                          <MotionPressable
-                            accessibilityRole="checkbox"
-                            accessibilityLabel={name}
-                            accessibilityState={{
-                              checked: selection.has(r),
-                              disabled: act.busy,
-                            }}
-                            disabled={act.busy}
-                            onPress={() => selection.toggle(r)}
-                            style={{
-                              minWidth: 44,
-                              minHeight: 44,
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            <View
-                              style={{
-                                height: 22,
-                                width: 22,
-                                borderWidth: 1,
-                                borderRadius: 5,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                backgroundColor: selection.has(r)
-                                  ? theme.color.primary
-                                  : theme.color.surface,
-                                borderColor: theme.color.borderControl,
-                              }}
-                            >
-                              {selection.has(r) && (
-                                <Icon
-                                  name="check"
-                                  size={18}
-                                  color={theme.color.onPrimary}
-                                />
-                              )}
-                            </View>
-                          </MotionPressable>
-                        ) : (
-                          <Button
-                            title={t('Correct record')}
-                            accessibilityLabel={
-                              t('Correct record') + ' · ' + name
-                            }
-                            variant="secondary"
-                            onPress={() => {
-                              setEdit(r);
-                              setMark(
-                                r.status === 'Absent' ? 'Late' : 'Present',
-                              );
-                              setReason('');
-                            }}
-                          />
-                        ))}
+                      {canCorrect && (!narrow || (r.student && !r.manual)) && (
+                        <View
+                          style={{
+                            width:
+                              narrow && !selection.enabled
+                                ? '100%'
+                                : actionWidth,
+                          }}
+                        >
+                          {r.student &&
+                            !r.manual &&
+                            (selection.enabled ? (
+                              <MotionPressable
+                                accessibilityRole="checkbox"
+                                accessibilityLabel={name}
+                                accessibilityState={{
+                                  checked: selection.has(r),
+                                  disabled: act.busy,
+                                }}
+                                disabled={act.busy}
+                                onPress={() => selection.toggle(r)}
+                                style={{
+                                  minWidth: 44,
+                                  minHeight: 44,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <View
+                                  style={{
+                                    height: 22,
+                                    width: 22,
+                                    borderWidth: 1,
+                                    borderRadius: 5,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    backgroundColor: selection.has(r)
+                                      ? theme.color.primary
+                                      : theme.color.surface,
+                                    borderColor: theme.color.borderControl,
+                                  }}
+                                >
+                                  {selection.has(r) && (
+                                    <Icon
+                                      name="check"
+                                      size={18}
+                                      color={theme.color.onPrimary}
+                                    />
+                                  )}
+                                </View>
+                              </MotionPressable>
+                            ) : (
+                              <Button
+                                title={t('Correct record')}
+                                accessibilityLabel={
+                                  t('Correct record') + ' · ' + name
+                                }
+                                variant="secondary"
+                                onPress={() => {
+                                  setEdit(r);
+                                  setMark(
+                                    r.status === 'Absent' ? 'Late' : 'Present',
+                                  );
+                                  setReason('');
+                                }}
+                              />
+                            ))}
+                        </View>
+                      )}
                     </View>
                   );
                 })}
@@ -521,12 +553,14 @@ export function AttendanceSession({ id }: { id: string }) {
             ))}
         </Card>
       )}
-      <Button
-        title={t('Refresh')}
-        variant="ghost"
-        onPress={() => void result.refresh()}
-      />
-      {back}
+      <View style={line}>
+        <Button
+          title={t('Refresh')}
+          variant="ghost"
+          onPress={() => void result.refresh()}
+        />
+        {back}
+      </View>
       <ConfirmDialog
         visible={!!control && live && s.manager}
         title={t(

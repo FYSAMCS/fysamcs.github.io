@@ -764,3 +764,7 @@ Added precise session links for days with multiple meetings, compact selection c
 ### feat(attendance): animate local updates and preserve focused cells · codex/attendance-workbook
 
 Applied a 240 ms attendance section transition, 300 ms mark highlight, 200 ms toolbar entrance and animated receipt check. The revision only keys the label, leaving the cell button in place. Existing reduced motion gates apply. Formatting checked. Next verify the rendered workflows and timing.
+
+### fix(attendance): align roster columns and retain keyboard access on conflicts · codex/attendance-workbook
+
+Reviewed full browser captures and aligned staff and student rows, collapsed class under the name on narrow screens, compacted desktop dates and grouped actions. Show personal rates for roll-call participants including Teach, hide them for the exempt admin role. A simulated concurrent correction exposed lost keyboard focus when a stale draft was removed. Focus now lands on the warning if the input disappears. Verified Escape and the corrected layout in the isolated browser rehearsal. Full npm run check passed, including 126 app, 5 web and 53 database tests. No schema changes. Finalize the browser evidence next.

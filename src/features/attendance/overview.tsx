@@ -1,3 +1,4 @@
+import { dateInput } from '../../lib/malaysia-time';
 import { Platform, View } from 'react-native';
 import { Register } from './register';
 import {
@@ -134,7 +135,7 @@ function SessionEntry({
           <View style={{ width: wide ? 180 : undefined }}>
             <Label muted>
               {!wide && t(history ? 'Check-in ended' : 'Check-in ends') + ' · '}
-              {dueLabel(session.ends)}
+              {wide ? dateInput(session.ends) + ' MYT' : dueLabel(session.ends)}
             </Label>
           </View>
           <View style={{ width: wide ? 128 : undefined }}>
@@ -171,15 +172,10 @@ function PlainRows({ children }: React.PropsWithChildren) {
   return children;
 }
 
-export function AttendanceOverview({
-  teach,
-  role,
-}: {
-  teach: boolean;
-  role?: string;
-}) {
+export function AttendanceOverview({ role }: { role?: string }) {
   const { t, language } = useLanguage();
-  const wide = useContentWidth() >= 840;
+  const { theme } = useTheme();
+  const wide = useContentWidth() >= theme.breakpoint.rosterSplit;
   const classic = process.env.EXPO_PUBLIC_ATTENDANCE_V2 === '1';
   const params = useRouteParams('attendance');
   const update = useUpdateListParams('attendance');
@@ -264,10 +260,10 @@ export function AttendanceOverview({
         )
       ) : (
         <>
-          {history && !teach && stats.error && (
+          {history && role !== 'admin' && stats.error && (
             <FetchState error={stats.error} retry={stats.refresh} />
           )}
-          {history && !teach && stats.data && (
+          {history && role !== 'admin' && stats.data && (
             <Card>
               <View style={[line, { gap: 20 }]}>
                 <Label bold>{t('My attendance rate')}</Label>
@@ -360,6 +356,10 @@ export function AttendanceOverview({
               />
             </>
           )}
+        </>
+      )}
+      <View style={line}>
+        {!sheet && (
           <Button
             title={t('Refresh')}
             variant="ghost"
@@ -368,13 +368,13 @@ export function AttendanceOverview({
               void stats.refresh();
             }}
           />
-        </>
-      )}
-      <Button
-        title={t('Back to home')}
-        variant="ghost"
-        onPress={() => returnToSource('attendance')}
-      />
+        )}
+        <Button
+          title={t('Back to home')}
+          variant="ghost"
+          onPress={() => returnToSource('attendance')}
+        />
+      </View>
     </>
   );
 }

@@ -7,13 +7,7 @@ export default function AttendancePage() {
   return (
     <Screen layout="list" title={t('Attendance')}>
       <Access route="attendance">
-        {(u) => (
-          <AttendanceOverview
-            key={u.profile.id}
-            role={u.role}
-            teach={u.role === 'super_admin'}
-          />
-        )}
+        {(u) => <AttendanceOverview key={u.profile.id} role={u.role} />}
       </Access>
     </Screen>
   );
