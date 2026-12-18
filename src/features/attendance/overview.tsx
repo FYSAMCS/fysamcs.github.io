@@ -5,7 +5,7 @@ import {
   useRouteParams,
   useUpdateListParams,
 } from '../../navigation/history';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import { useLanguage } from '../../locales/provider';
 import {
@@ -13,13 +13,21 @@ import {
   Body,
   Button,
   Card,
-  Heading,
-  NavigationRow,
   RowList,
   ListItem,
 } from '../../components/ui';
 import { Choices, FetchState, Paging } from '../../components/form-controls';
-import { attendance, markLabel, useAttendanceRead } from './api';
+import { useContentWidth } from '../../components/layouts/layout-context';
+import { useTheme } from '../../theme/provider';
+import { Icon } from '../../components/icon';
+import { MotionPressable, Reveal } from '../../components/motion';
+import { Label, MarkText, line } from './presentation';
+import {
+  attendance,
+  markLabel,
+  type SessionRow,
+  useAttendanceRead,
+} from './api';
 
 export function AttendanceHome() {
   const { t } = useLanguage();
@@ -37,6 +45,128 @@ export function AttendanceHome() {
     </Body>
   );
 }
+function StaffSummary({ id }: { id: string }) {
+  const { language } = useLanguage();
+  const zh = language === 'zh';
+  const result = useAttendanceRead(
+    useCallback(() => attendance('attendance_panel', { p_id: id }), [id]),
+  );
+  const detail = result.data;
+  if (!detail)
+    return <FetchState error={result.error} retry={result.refresh} />;
+  const required = detail.roster?.some((row) => row.manual);
+  return (
+    <Reveal>
+      <Body>
+        {!detail.manager || !required
+          ? zh
+            ? '本场无需干部点名或无管理权限。'
+            : 'Staff attendance is not applicable or unavailable.'
+          : detail.staff_submitted_at
+            ? zh
+              ? '干部点名已提交'
+              : 'Staff attendance submitted'
+            : zh
+              ? '待提交干部点名'
+              : 'Staff attendance pending'}
+      </Body>
+    </Reveal>
+  );
+}
+
+function SessionEntry({
+  session,
+  history,
+  canManage,
+}: {
+  session: SessionRow;
+  history: boolean;
+  canManage: boolean;
+}) {
+  const { t, language, dueLabel } = useLanguage();
+  const { theme } = useTheme();
+  const wide = useContentWidth() >= theme.breakpoint.rosterSplit;
+  const [expanded, setExpanded] = useState(false);
+  const test = session.title.startsWith('[TEST] ');
+  const title = test ? session.title.slice(7) : session.title;
+  const status = session.personal;
+  const scope = session.group_name ?? t('Big class');
+  return (
+    <>
+      <View style={[line, { gap: 8 }]}>
+        <MotionPressable
+          accessibilityRole="button"
+          accessibilityLabel={[
+            title,
+            scope,
+            dueLabel(session.ends),
+            status ? t(markLabel(status)) : t('Check-in not required'),
+          ].join(' · ')}
+          onPress={() =>
+            router.push({
+              pathname: '/attendance-session',
+              params: { id: session.id },
+            })
+          }
+          style={({ hovered, pressed }) => ({
+            flex: 1,
+            minWidth: 0,
+            padding: 8,
+            flexDirection: wide ? 'row' : 'column',
+            alignItems: wide ? 'center' : 'flex-start',
+            gap: 12,
+            backgroundColor:
+              hovered || pressed ? theme.color.subtle : 'transparent',
+            borderRadius: theme.radii.sm,
+          })}
+        >
+          <View style={{ flex: wide ? 1 : undefined, minWidth: 0, gap: 4 }}>
+            <Label bold size={16}>
+              {title}
+            </Label>
+            {test && (
+              <Badge label={language === 'zh' ? '测试场次' : 'Test session'} />
+            )}
+          </View>
+          <View style={{ width: wide ? 138 : undefined }}>
+            <Label muted>{scope}</Label>
+          </View>
+          <View style={{ width: wide ? 180 : undefined }}>
+            <Label muted>
+              {!wide && t(history ? 'Check-in ended' : 'Check-in ends') + ' · '}
+              {dueLabel(session.ends)}
+            </Label>
+          </View>
+          <View style={{ width: wide ? 128 : undefined }}>
+            {status ? (
+              <MarkText mark={status} />
+            ) : (
+              <Label muted>{t('Check-in not required')}</Label>
+            )}
+          </View>
+          {wide && <Icon name="chevron" size={18} />}
+        </MotionPressable>
+        {history && canManage && (
+          <View style={{ width: wide ? 148 : undefined }}>
+            <Button
+              variant="ghost"
+              title={language === 'zh' ? '干部点名' : 'Staff attendance'}
+              accessibilityLabel={
+                (language === 'zh' ? '干部点名' : 'Staff attendance') +
+                ' · ' +
+                title
+              }
+              expanded={expanded}
+              onPress={() => setExpanded((v) => !v)}
+            />
+          </View>
+        )}
+      </View>
+      {expanded && history && canManage && <StaffSummary id={session.id} />}
+    </>
+  );
+}
+
 function PlainRows({ children }: React.PropsWithChildren) {
   return children;
 }
@@ -48,7 +178,8 @@ export function AttendanceOverview({
   teach: boolean;
   role?: string;
 }) {
-  const { t, language, dueLabel } = useLanguage();
+  const { t, language } = useLanguage();
+  const wide = useContentWidth() >= 840;
   const classic = process.env.EXPO_PUBLIC_ATTENDANCE_V2 === '1';
   const params = useRouteParams('attendance');
   const update = useUpdateListParams('attendance');
@@ -85,6 +216,7 @@ export function AttendanceOverview({
       >
         <View style={{ maxWidth: '100%' }}>
           <Choices
+            underline
             label={t('Attendance')}
             items={[
               ['now', t('Open now')],
@@ -136,19 +268,27 @@ export function AttendanceOverview({
           )}
           {history && !teach && stats.data && (
             <Card>
-              <Heading>{t('My attendance rate')}</Heading>
-              <Body>
-                {stats.data.total
-                  ? Math.round((100 * stats.data.attended) / stats.data.total) +
-                    '% · ' +
-                    stats.data.attended +
-                    ' / ' +
-                    stats.data.total
-                  : t('No completed sessions yet.')}
-              </Body>
-              <Body>
-                {t('Late arrivals')} · {stats.data.late}
-              </Body>
+              <View style={[line, { gap: 20 }]}>
+                <Label bold>{t('My attendance rate')}</Label>
+                {stats.data.total ? (
+                  <>
+                    <Label bold accent size={30}>
+                      {Math.round(
+                        (100 * stats.data.attended) / stats.data.total,
+                      )}
+                      %
+                    </Label>
+                    <Body>
+                      {stats.data.attended} / {stats.data.total}
+                    </Body>
+                  </>
+                ) : (
+                  <Body>{t('No completed sessions yet.')}</Body>
+                )}
+                <Label muted>
+                  {t('Late arrivals')} · {stats.data.late}
+                </Label>
+              </View>
             </Card>
           )}
           {!result.data ? (
@@ -168,30 +308,45 @@ export function AttendanceOverview({
               )}
               {result.data.length > 0 && (
                 <Rows>
+                  {wide && (
+                    <View
+                      style={[
+                        line,
+                        { paddingHorizontal: 24, paddingVertical: 14, gap: 12 },
+                      ]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Label muted bold>
+                          {language === 'zh' ? '场次' : 'Session'}
+                        </Label>
+                      </View>
+                      <View style={{ width: 138 }}>
+                        <Label muted bold>
+                          {language === 'zh' ? '范围' : 'Scope'}
+                        </Label>
+                      </View>
+                      <View style={{ width: 180 }}>
+                        <Label muted bold>
+                          {t(history ? 'Check-in ended' : 'Check-in ends')}
+                        </Label>
+                      </View>
+                      <View style={{ width: 128 }}>
+                        <Label muted bold>
+                          {language === 'zh' ? '我的状态' : 'My status'}
+                        </Label>
+                      </View>
+                      <View style={{ width: 18 }} />
+                      {history && !!scopes.data?.length && (
+                        <View style={{ width: 144 }} />
+                      )}
+                    </View>
+                  )}
                   {result.data.slice(0, 20).map((s) => (
                     <SessionRow key={s.id}>
-                      <Badge label={s.group_name ?? t('Big class')} />
-                      <Badge
-                        label={
-                          s.personal
-                            ? t(markLabel(s.personal))
-                            : t('Check-in not required')
-                        }
-                      />
-                      <NavigationRow
-                        icon="attendance"
-                        title={s.title}
-                        subtitle={
-                          t(history ? 'Check-in ended' : 'Check-in ends') +
-                          ' · ' +
-                          dueLabel(s.ends)
-                        }
-                        onPress={() =>
-                          router.push({
-                            pathname: '/attendance-session',
-                            params: { id: s.id },
-                          })
-                        }
+                      <SessionEntry
+                        session={s}
+                        history={history}
+                        canManage={!!scopes.data?.length}
                       />
                     </SessionRow>
                   ))}

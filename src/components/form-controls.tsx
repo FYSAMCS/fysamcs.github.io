@@ -10,12 +10,14 @@ export function Choices({
   value,
   onChange,
   disabled = false,
+  underline = false,
 }: {
   items: readonly (readonly [string, string])[];
   label?: string;
   value: string;
   onChange: (id: string) => void;
   disabled?: boolean;
+  underline?: boolean;
 }) {
   const { theme } = useTheme();
   const keyboard =
@@ -87,30 +89,37 @@ export function Choices({
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
-              paddingHorizontal: 12,
+              paddingHorizontal: underline ? 6 : 12,
               paddingVertical: 6,
-              borderRadius: theme.radii.sm,
-              borderWidth: 1,
+              borderRadius: underline ? 0 : theme.radii.sm,
+              borderWidth: underline ? 0 : 1,
+              borderBottomWidth: underline ? 3 : 1,
               borderColor: checked ? theme.color.primary : theme.color.border,
               backgroundColor:
-                checked || hovered ? theme.color.subtle : theme.color.surface,
+                hovered || (checked && !underline)
+                  ? theme.color.subtle
+                  : underline
+                    ? 'transparent'
+                    : theme.color.surface,
               opacity: disabled || pressed ? 0.7 : 1,
               maxWidth: '100%',
             })}
           >
-            <AnimatedMark active={checked}>
-              <View
-                style={{
-                  width: 16,
-                  height: 16,
-                  borderRadius: 8,
-                  borderWidth: checked ? 5 : 1.5,
-                  borderColor: checked
-                    ? theme.color.primary
-                    : theme.color.muted,
-                }}
-              />
-            </AnimatedMark>
+            {!underline && (
+              <AnimatedMark active={checked}>
+                <View
+                  style={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: 8,
+                    borderWidth: checked ? 5 : 1.5,
+                    borderColor: checked
+                      ? theme.color.primary
+                      : theme.color.muted,
+                  }}
+                />
+              </AnimatedMark>
+            )}
             <Text
               style={{
                 fontFamily: theme.font,

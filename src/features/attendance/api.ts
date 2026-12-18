@@ -18,7 +18,7 @@ export type Roll = {
   student?: string;
   revision?: number;
 };
-type SessionRow = {
+export type SessionRow = {
   id: string;
   title: string;
   group_name: string | null;

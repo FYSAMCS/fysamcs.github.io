@@ -744,3 +744,7 @@ Local Pages export, TypeScript, lint, 19 desktop dark browser checks and the reg
 ### Dialog focus during transitions · codex/attendance-workbook
 
 Verified b20b875 on Pages and all 53 local database tests. Its separate main browser baseline timed out during rapid Tab cycling in the large-phone dark approval dialog. The fade completion callback now respects an already focused control. Rebuilt the site and passed the 15 large-phone dark browser checks including Cancel, Confirm, Tab, Shift+Tab and Escape. TypeScript and targeted lint passed. No migration. Next step is to verify the patch on Pages and in the complete browser matrix.
+
+### feat(attendance): organize live sessions and personal history · codex/attendance-workbook
+
+Added compact responsive lists, keyboard-accessible underlined choices, rate summary and on-demand staff status through the existing authorized panel. No migration. The isolated database suite passed 53 tests. Formatting checked. Browser and integrated checks follow in phase 6.
