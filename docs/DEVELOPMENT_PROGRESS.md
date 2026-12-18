@@ -748,3 +748,7 @@ Verified b20b875 on Pages and all 53 local database tests. Its separate main bro
 ### feat(attendance): organize live sessions and personal history · codex/attendance-workbook
 
 Added compact responsive lists, keyboard-accessible underlined choices, rate summary and on-demand staff status through the existing authorized panel. No migration. The isolated database suite passed 53 tests. Formatting checked. Browser and integrated checks follow in phase 6.
+
+### feat(attendance): preview recipients and expected turnout before opening · codex/attendance-workbook
+
+Shared creation and event setup now show a live audience summary beside the form with persistent actions. Narrow screens stack the summary. Adjusted the existing browser count assertion for the separate numeric display. Formatting checked, awaiting browser rehearsal. No database changes.

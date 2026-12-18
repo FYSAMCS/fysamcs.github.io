@@ -1751,7 +1751,8 @@ async function main() {
             .getByRole('radio', { name: 'Big class', exact: true })
             .click();
           await page
-            .getByText('Expected students · 4', { exact: true })
+            .getByTestId('expected-students')
+            .getByText('4', { exact: true })
             .waitFor();
           await click('Start check-in');
           await page.waitForURL(
