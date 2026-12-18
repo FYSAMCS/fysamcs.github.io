@@ -104,6 +104,7 @@ export const routes = {
     '/',
     {
       view: oneOf('now', 'past', 'sheet'),
+      session: uuid,
       page,
       scope: uuid,
       day: isCalendarDay,

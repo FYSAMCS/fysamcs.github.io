@@ -249,6 +249,7 @@ export function AttendanceOverview({
         scopes.data?.length ? (
           <Register
             scopes={scopes.data}
+            session={params.session}
             initial={params.scope}
             day={params.day}
             test={params.mode === 'test'}

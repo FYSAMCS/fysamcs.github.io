@@ -1,5 +1,5 @@
 import type { Column } from './register-model';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { client } from '../../lib/supabase';
@@ -123,20 +123,41 @@ export function useAttendanceRead<T>(
       if (sequence.current === seq) reading.current = false;
     }
   }, [load]);
+  // Changing the active spreadsheet column should only swap the subscription.
+  // Keep the loaded grid mounted so focus and scroll position survive.
+  const [foreground, setForeground] = useState(false);
+  useEffect(() => {
+    if (!foreground || !sessionId) return;
+    const channel = client()
+      .channel('attendance-' + sessionId)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'attendance_signals',
+          filter: 'session_id=eq.' + sessionId,
+        },
+        () => {
+          if (!reading.current) void refresh();
+        },
+      )
+      .subscribe();
+    return () => {
+      void client().removeChannel(channel);
+    };
+  }, [foreground, sessionId, refresh]);
   useFocusEffect(
     useCallback(() => {
       let timer: ReturnType<typeof setInterval> | undefined;
-      let channel: ReturnType<ReturnType<typeof client>['channel']> | undefined;
+
       const clear = () => {
         ++sequence.current;
         reading.current = false;
         visible.current = false;
         setResult(undefined);
         clearInterval(timer);
-        if (channel) {
-          void client().removeChannel(channel);
-          channel = undefined;
-        }
+        setForeground(false);
       };
       const sync = () => {
         if (
@@ -154,20 +175,7 @@ export function useAttendanceRead<T>(
           if (!reading.current) void refresh();
         };
         if (interval) timer = setInterval(poll, interval);
-        if (sessionId)
-          channel = client()
-            .channel('attendance-' + sessionId)
-            .on(
-              'postgres_changes',
-              {
-                event: 'UPDATE',
-                schema: 'public',
-                table: 'attendance_signals',
-                filter: 'session_id=eq.' + sessionId,
-              },
-              poll,
-            )
-            .subscribe();
+        setForeground(true);
       };
       sync();
       const listener = AppState.addEventListener('change', sync);
@@ -179,7 +187,7 @@ export function useAttendanceRead<T>(
         if (Platform.OS === 'web')
           document.removeEventListener('visibilitychange', sync);
       };
-    }, [interval, refresh, sessionId]),
+    }, [interval, refresh]),
   );
   return {
     data: result?.load === load ? result.data : undefined,

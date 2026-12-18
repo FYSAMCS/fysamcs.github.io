@@ -756,3 +756,7 @@ Shared creation and event setup now show a live audience summary beside the form
 ### feat(attendance): split live roll call and focus student check-in · codex/attendance-workbook
 
 Widened authorized session views and combined time, recovered code and host actions. Added responsive staff and roster panes, snapshot class labels, a focused student form and a timestamped receipt. Retained server permission checks and timing. TypeScript passed. Live workflow rehearsal pending.
+
+### feat(attendance): keep spreadsheet context through edits and roster corrections · codex/attendance-workbook
+
+Added precise session links for days with multiple meetings, compact selection controls, an export and status toolbar, and separate realtime subscription changes from foreground data resets. Kept password protected test cleanup and export gating. Formatting checked. Keyboard, conflict and export checks pending.

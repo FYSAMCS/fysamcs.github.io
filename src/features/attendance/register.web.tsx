@@ -33,10 +33,18 @@ type Props = {
   scopes: Scope[];
   initial?: string;
   day?: string;
+  session?: string;
   test?: boolean;
   clearance?: string;
 };
-export function Register({ scopes, initial, day, test, clearance }: Props) {
+export function Register({
+  scopes,
+  initial,
+  day,
+  test,
+  clearance,
+  session,
+}: Props) {
   const today = dateInput(new Date().toISOString()).slice(0, 10);
   const { language } = useLanguage(),
     zh = language === 'zh';
@@ -135,6 +143,7 @@ export function Register({ scopes, initial, day, test, clearance }: Props) {
       {scope && from && until && from <= until ? (
         <Grid
           key={JSON.stringify(filter)}
+          session={session}
           filter={filter}
           scope={scope}
           clearance={clearance}
@@ -158,12 +167,14 @@ type Filter = {
   p_type: string;
 };
 function Grid({
+  session,
   filter,
   scope,
   clearance,
   busy,
   setBusy,
 }: {
+  session?: string;
   filter: Filter;
   scope: Scope;
   clearance?: string;
@@ -175,7 +186,7 @@ function Grid({
   const [query, setQuery] = useState(''),
     [mark, setMark] = useState(''),
     [role, setRole] = useState('');
-  const [active, setActive] = useState(''),
+  const [active, setActive] = useState(session ?? ''),
     [selected, select] = useState<Cell[]>([]);
   const [draft, setDraft] = useState<Mark>(),
     [reason, setReason] = useState('');
@@ -301,6 +312,30 @@ function Grid({
     });
   return (
     <>
+      <div className="summary register-context">
+        <strong>{columnName(current)}</strong>
+        <span>
+          {current.live ? (zh ? '签到中' : 'Open') : zh ? '已结束' : 'Ended'}
+        </span>
+        {!current.submitted && (
+          <button onClick={details} disabled={busy}>
+            {zh ? '完成干部点名' : 'Finish staff attendance'}
+          </button>
+        )}
+        {current.submitted && (
+          <button onClick={details} disabled={busy}>
+            {zh ? '详情与修改记录' : 'Details & history'}
+          </button>
+        )}
+        <Download
+          cols={cols}
+          current={current}
+          filter={filter}
+          disabled={busy || !!selected.length}
+          zh={zh}
+          name={scope.id ? scope.name : 'BigClass'}
+        />
+      </div>
       <fieldset
         className="row-filters"
         disabled={busy}
@@ -390,15 +425,6 @@ function Grid({
           }}
         >
           {zh ? '多选' : 'Multi-select'}
-        </button>
-        <button onClick={details} disabled={busy}>
-          {current.submitted
-            ? zh
-              ? '详情与修改记录'
-              : 'Details & history'
-            : zh
-              ? '完成干部点名'
-              : 'Finish staff attendance'}
         </button>
       </div>
       <div
@@ -494,9 +520,7 @@ function Grid({
                   return (
                     <td key={c.id} data-active={c.id === current.id}>
                       <button
-                        key={cell.revision}
                         className="mark"
-                        data-updated={cell.revision > 0}
                         aria-pressed={
                           c.id === current.id && selectedIds.has(cell.student)
                         }
@@ -522,17 +546,19 @@ function Grid({
                           )
                         }
                       >
-                        <span aria-hidden>
-                          {
+                        <span key={cell.revision} className="mark-label">
+                          <span aria-hidden>
                             {
-                              Waiting: '·',
-                              Present: '✓',
-                              Absent: '×',
-                              Late: '◷',
-                            }[cell.status]
-                          }
-                        </span>{' '}
-                        {label}
+                              {
+                                Waiting: '·',
+                                Present: '✓',
+                                Absent: '×',
+                                Late: '◷',
+                              }[cell.status]
+                            }
+                          </span>{' '}
+                          {label}
+                        </span>
                       </button>
                     </td>
                   );
@@ -546,14 +572,6 @@ function Grid({
         )}
       </div>
       <div className="summary">
-        <Download
-          cols={cols}
-          current={current}
-          filter={filter}
-          disabled={busy || !!selected.length}
-          zh={zh}
-          name={scope.id ? scope.name : 'BigClass'}
-        />
         {rows.length > 50 && (
           <>
             <button
