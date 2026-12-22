@@ -772,3 +772,9 @@ Reviewed full browser captures and aligned staff and student rows, collapsed cla
 ### test(attendance): cover the complete teacher and student browser workflows · codex/attendance-workbook
 
 Local Pages export passed. The register rehearsal now exercises event and class setup, code recovery on reload, staff attendance, multi-select, same-day links, stale drafts, keyboard navigation, CSV contents and XLSX download, student access, check-in and receipt. Verified English and Chinese views, light and dark, reduced motion and widths from 390 to 1920. All 19 desktop dark browser checks passed. The initial concurrent run hit a pagination timeout. The full default check passed on rerun without changing timeouts. Verified 17 PNG captures and the 14-view offline screenshot tour outside the repository. Browser identity was synthetic and attendance RPCs used the migrations in isolated PGlite. No hosted database changes, native-device checks, production login or deployment. Await explicit release approval before publishing.
+
+### Attendance register fixes · codex/attendance-workbook
+
+Production release 9b20670 was previously verified on Pages with both Quality jobs passing. Fixed cross-session filter and bulk selection mismatches, restored the selected session and scope/date range from route parameters on reload, and included the time, title and session ID in individual CSV and XLSX filenames. Filtering in the multi-session view follows the active column. Selecting another column with filters applied switches context before editing.
+
+Local Pages build, register browser rehearsal with isolated PGlite, and npm run check passed (126 app, 5 web, 53 database tests). Added regression checks for mixed attendance across sessions, reload and distinct filenames. No schema changes or production writes. Pending release approval and hosted verification.

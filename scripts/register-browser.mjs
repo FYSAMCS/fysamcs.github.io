@@ -346,6 +346,41 @@ try {
     assert.equal(await button('Save changes (2)').count(), 0);
     await page.keyboard.press('Escape');
     await page.locator('.register aside').waitFor({ state: 'hidden' });
+    // Alice is absent and Bob present here, but both are absent elsewhere.
+    const statusFilter = page.locator('.row-filters select').first();
+    await statusFilter.selectOption('Absent');
+    for (const mode of ['multiple', 'single']) {
+      if (mode === 'single') await button('Single session').click();
+      await button('Select filtered members in session').click();
+      const selectedMarks = page.locator(
+        'tbody button.mark[aria-pressed=true]',
+      );
+      assert.equal(await selectedMarks.count(), 1);
+      assert.equal(await selectedMarks.getAttribute('data-mark'), 'Absent');
+      await button('Cancel').click();
+    }
+    await statusFilter.selectOption('');
+    const active = page.getByLabel('Active session');
+    const filenames = new Set();
+    for (const index of [1, 2]) {
+      await active.selectOption({ index });
+      const id = await active.inputValue();
+      if (!(await page.getByText('Download CSV (1)').isVisible()))
+        await page.getByText('Export full roster').click();
+      for (const format of ['CSV', 'XLSX']) {
+        const download = page.waitForEvent('download');
+        await page.getByText('Download ' + format + ' (1)').click();
+        const filename = (await download).suggestedFilename();
+        assert.ok(filename.includes(id));
+        filenames.add(filename);
+      }
+    }
+    assert.equal(filenames.size, 4);
+    const chosen = await active.inputValue();
+    assert.notEqual(chosen, sessionId);
+    await page.reload();
+    await active.waitFor();
+    assert.equal(await active.inputValue(), chosen);
     await page.goto(origin + '/attendance-new/?id=' + eventId);
     await page.getByText('Robotics workshop', { exact: true }).waitFor();
     await snapshot('05-event');

@@ -7,6 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
+import { useUpdateListParams } from '../../navigation/history';
 import { router } from 'expo-router';
 import { useLanguage } from '../../locales/provider';
 import { useTheme } from '../../theme/provider';
@@ -33,6 +34,7 @@ type Props = {
   scopes: Scope[];
   initial?: string;
   day?: string;
+  until?: string;
   session?: string;
   test?: boolean;
   clearance?: string;
@@ -46,6 +48,7 @@ export function Register({
   scopes,
   initial,
   day,
+  until: endDay,
   test,
   clearance,
   session,
@@ -56,7 +59,7 @@ export function Register({
   const [group, setGroup] = useState(initial ?? scopes[0]?.id ?? '');
   const [mode, setMode] = useState(test ? 'test' : 'official');
   const [from, setFrom] = useState(day ?? today.slice(0, 8) + '01'),
-    [until, setUntil] = useState(day ?? today);
+    [until, setUntil] = useState(endDay ?? day ?? today);
   const { theme, dark } = useTheme(),
     c = theme.color,
     reduced = useReducedMotion();
@@ -191,8 +194,19 @@ function Grid({
   const [query, setQuery] = useState(''),
     [mark, setMark] = useState(''),
     [role, setRole] = useState('');
-  const [active, setActive] = useState(session ?? ''),
-    [selected, select] = useState<Cell[]>([]);
+  const update = useUpdateListParams('attendance');
+  const active = session ?? '';
+  function setActive(id: string) {
+    if (active !== id)
+      update({
+        session: id,
+        day: filter.p_from,
+        until: filter.p_until,
+        scope: filter.p_group ?? undefined,
+        mode: filter.p_type,
+      });
+  }
+  const [selected, select] = useState<Cell[]>([]);
   const [draft, setDraft] = useState<Mark>(),
     [reason, setReason] = useState('');
   const [notice, setNotice] = useState(''),
@@ -216,12 +230,14 @@ function Grid({
   }, [filter]);
   const result = useAttendanceRead(load, 5000, active || undefined);
   const cols = result.data;
-  const rows = useMemo(
-    () => buildRows(cols ?? []).filter((r) => matches(r, query, mark, role)),
-    [cols, query, mark, role],
-  );
   const current = cols?.find((c) => c.id === active) ?? cols?.[0];
   const [single, setSingle] = useState(false);
+  const rows = useMemo(() => {
+    if (!current || !cols) return [];
+    const people = buildRows(single ? [current] : cols);
+    if (!query.trim() && !mark && !role) return people;
+    return people.filter((r) => matches(r, query, mark, role, current.id));
+  }, [cols, current, single, query, mark, role]);
   const [multi, setMulti] = useState(false);
   const start =
     Math.min(page, Math.max(0, Math.ceil(rows.length / 50) - 1)) * 50;
@@ -239,6 +255,11 @@ function Grid({
   }
   function pick(c: Column, cell: Cell, shift: boolean, multi: boolean) {
     if (busy) return;
+    if (current?.id !== c.id && (query.trim() || mark || role)) {
+      show(c);
+      setPage(0);
+      return;
+    }
     const anchor = selected[0];
     const at = rows.findIndex((r) => r.profile.student === cell.student);
     const first = rows.findIndex((r) => r.profile.student === anchor?.student);

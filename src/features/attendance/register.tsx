@@ -4,6 +4,7 @@ export function Register(_props: {
   scopes: Scope[];
   initial?: string;
   day?: string;
+  until?: string;
   session?: string;
   test?: boolean;
   clearance?: string;

@@ -70,10 +70,15 @@ export function matches(
   query: string,
   mark: string,
   role: string,
+  session?: string,
 ) {
   const q = query.toLowerCase().trim();
-  return [...person.cells.values()].some(
+  const cells = session
+    ? [person.cells.get(session)]
+    : [...person.cells.values()];
+  return cells.some(
     (r) =>
+      !!r &&
       (!role || r.role === role) &&
       (!mark || r.status === mark) &&
       (!q ||

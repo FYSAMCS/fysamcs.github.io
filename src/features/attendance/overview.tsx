@@ -248,6 +248,7 @@ export function AttendanceOverview({ role }: { role?: string }) {
             session={params.session}
             initial={params.scope}
             day={params.day}
+            until={params.until}
             test={params.mode === 'test'}
             clearance={role}
           />

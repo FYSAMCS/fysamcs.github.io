@@ -92,7 +92,11 @@ export function Download({
           name.replace(/[^\p{L}\p{N}-]/gu, ''),
           range
             ? filter.p_from + '_' + filter.p_until
-            : dateInput(current.opened).slice(0, 10),
+            : [
+                dateInput(current.opened).replace(' ', '_').replace(':', '-'),
+                current.title.replace(/[^\p{L}\p{N}-]+/gu, '-').slice(0, 32),
+                current.id,
+              ].join('_'),
         ]
           .filter(Boolean)
           .join('_') +

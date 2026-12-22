@@ -42,6 +42,9 @@ test('500 people across 100 sessions, changed classes and missing dates', () => 
   const rows = buildRows(cols);
   expect(rows.length).toBe(500);
   expect(matches(rows[0]!, '文商1', 'Present', '')).toBe(true);
+  expect(matches(rows[0]!, '文商1', 'Present', '', '0')).toBe(false);
+  expect(matches(rows[0]!, '文商1', 'Present', '', '1')).toBe(true);
+  expect(matches(rows[499]!, '', 'Present', '', '99')).toBe(false);
   const table = exportTable(cols, true);
   expect(table[1]![2]).toBe('初一3');
   expect(table[500]![102]).toBe('N/A');
